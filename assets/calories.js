@@ -25,6 +25,20 @@ D.calTargets = D.calTargets || { kcalMin: 3000, kcalMax: 3200, protMin: 130 };
 /* protéines : réussi dès 1,6 g/kg (plateau moyen des études), visée 2 g/kg */
 const macroFor = (kg, kcal) => { const p = Math.round(kg * 2), l = Math.round(kg * 1.1 / 5) * 5;
   return { protMin: Math.round(kg * 1.6), protMax: p, fat: l, carb: Math.max(0, Math.round((kcal - p * 4 - l * 9) / 4 / 5) * 5) }; };
+/* habituels : recette (shaker) ou aliment régulier ; chaque ingrédient = valeurs pour 100 g/ml + dernière quantité utilisée */
+D.habits = D.habits || [];
+if(!D.habitsInit && !D.habits.some(h => h.id === "h-shaker")){
+  D.habits.unshift({ id: "h-shaker", n: "Shaker", m: "pdj", rec: [
+    { n: "Whey isolate", g: 30, k: 367, p: 90, c: 0, l: 1 },
+    { n: "Flocons d'avoine", g: 50, k: 370, p: 13, c: 60, l: 7 },
+    { n: "Banane", g: 120, k: 88, p: 1.1, c: 22.8, l: 0.3 },
+    { n: "Miel", g: 15, k: 300, p: 0.3, c: 80, l: 0 },
+    { n: "Beurre de cacahuète", g: 20, k: 600, p: 25, c: 10, l: 50 },
+    { n: "Amandes (écrasées)", g: 30, k: 585, p: 21, c: 10, l: 50 },
+    { n: "Huile de colza", g: 11, k: 900, p: 0, c: 0, l: 100 },
+    { n: "Lait d'amande sans sucre", g: 250, k: 18, p: 0.4, c: 0.4, l: 1.4, u: "ml" }] });
+  D.habitsInit = 1; P.save();
+}
 if(!(D.calTargets.v >= 3)){ Object.assign(D.calTargets, { kg: D.calTargets.kg || 73 }, macroFor(D.calTargets.kg || 73, D.calTargets.kcalMin || 3000), { v: 3 }); P.save(); }
 
 /* ---------- utilitaires ---------- */
@@ -320,6 +334,7 @@ function render(){
     <label class="cd-date"><b>${dayLabel()}</b><small>${long}</small><input type="date" id="cal-day" value="${state.date}" aria-label="Choisir le jour"></label>
     <button class="cd-arrow" type="button" data-act="day" data-d="1" aria-label="Jour suivant">›</button>
   </div>
+  <div id="hab" class="cd-hab"></div>
   <section class="panel cd-sum" id="tot" aria-label="Total du jour"></section>
   <div class="cd-quick" role="group" aria-label="Ajouter un aliment">
     <button type="button" data-open="chat">${ico("chat")}<span>Écrire</span></button>
@@ -348,7 +363,7 @@ function render(){
       <div id="foods"></div>
     </details>
   </section>`;
-  renderTotals(); renderDay(); renderWeek(); renderFoods(); renderTdee();
+  renderTotals(); renderHabits(); renderDay(); renderWeek(); renderFoods(); renderTdee();
   bindStatic();
 }
 
@@ -871,24 +886,25 @@ function qtyPanel(f, i){
 function suggestions(){
   const q = norm(state.q);
   if(state.busy === "food") return `<p class="muted cal-hint">Gemini estime « ${esc(state.q)} »…</p>`;
-  const H = history();
+  const hn = new Set((D.habits || []).map(h => norm(h.n))), H = history().filter(h => !hn.has(norm(h.n)));
+  const HB = D.habits || [], hbBlock = list => list.length ? `<h4 class="cal-sub">Mes habituels</h4>${list.map(habRow).join("")}` : "";
   if(q.length < 2){
     state.list = H.slice(0, 15);
-    return state.list.length ? `<h4 class="cal-sub">Tes habituels · ${esc(mealName(state.meal).toLowerCase())} en tête</h4>${state.list.map(srRow).join("")}
+    return hbBlock(HB) + (state.list.length ? `<h4 class="cal-sub">Déjà mangé · ${esc(mealName(state.meal).toLowerCase())} en tête</h4>${state.list.map(srRow).join("")}
       <p class="muted cal-hint">« + » remet la même quantité que la dernière fois. Touche le nom pour la changer.</p>`
-      : `<p class="muted cal-hint">${(window.PDM_FOODS || []).length} aliments de base + tes produits. Ce que tu ajoutes apparaîtra ici en premier la prochaine fois.</p>`;
+      : `<p class="muted cal-hint">${(window.PDM_FOODS || []).length} aliments de base + tes produits. Ce que tu ajoutes apparaîtra ici en premier la prochaine fois.</p>`);
   }
   const ok = matcher(state.q);
-  const hh = H.filter(h => ok(h.n)).slice(0, 15);
-  const seen = new Set(hh.map(h => norm(h.n)));
+  const hh = H.filter(h => ok(h.n)).slice(0, 15), hb = HB.filter(h => ok(h.n));
+  const seen = new Set([...hh.map(h => norm(h.n)), ...hn]);
   const rest = allFoods().filter(f => !seen.has(norm(f.n)) && ok(f.n)).slice(0, 12);
   state.list = [...hh, ...rest];
-  return `${hh.length ? `<h4 class="cal-sub">Déjà mangé</h4>${hh.map(srRow).join("")}` : ""}
+  return `${hbBlock(hb)}${hh.length ? `<h4 class="cal-sub">Déjà mangé</h4>${hh.map(srRow).join("")}` : ""}
     ${rest.length ? `<h4 class="cal-sub">${hh.length ? "Autres aliments" : "Aliments"}</h4>${rest.map((f, j) => srRow(f, hh.length + j)).join("")}` : ""}
     <button type="button" class="cal-opt ai" data-act="ask"><span>${hh.length || rest.length ? "Pas le bon ? " : "Introuvable : "}estimer « ${esc(state.q.trim())} » avec Gemini</span><small>valeurs pour 100 g, enregistrées pour la prochaine fois</small></button>`;
 }
 
-const qtyTxt = it => it.por ? "1 portion" : portionTxt(it, it.g);
+const qtyTxt = it => it.det ? it.det : it.por ? "1 portion" : portionTxt(it, it.g);
 const srcTag = it => ({ photo: " · photo", off: " · code-barres", chat: " · écrit", gemini: " · Gemini" })[it.src] || "";
 function renderDay(){
   const day = D.meals[state.date] || [], y = D.meals[shiftDate(state.date, -1)] || [];
@@ -922,16 +938,25 @@ function openEdit(id){
         <label class="f">Lip. g<input name="l" inputmode="decimal" value="${dec(q.l)}"></label>
       </div>
       <p class="muted cal-hint" style="margin:0">Valeurs pour la quantité mangée. Changer la quantité les recalcule.</p>
+      ${it.det ? "" : `<button class="btn ghost sm" type="button" data-hfav style="justify-self:start"></button>`}
       <div class="ed-btns"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost danger" type="button" data-del>Supprimer</button></div>
     </form>`, "Modifier " + it.n);
   const f = $("form", el), close = () => sheetClose(el);
   let meal = it.m || "dej";
   el.addEventListener("adclose", close);
+  const hf = $("[data-hfav]", el), isHab = () => (D.habits || []).some(h => h.rec.length === 1 && norm(h.n) === norm(it.n));
+  const hfLabel = () => { if(hf) hf.textContent = isHab() ? "★ Dans tes habituels (retirer)" : "☆ Ajouter à mes habituels"; };
+  hfLabel();
   const fill = g => { const x = forQty(it, g); f.k.value = r0(x.kcal); f.p.value = dec(x.p); f.c.value = dec(x.c); f.l.value = dec(x.l); };
   el.addEventListener("click", e => {
     if(e.target.closest("[data-adclose]")){ close(); return; }
     const em = e.target.closest("[data-em]"); if(em){ meal = em.dataset.em; $$("[data-em]", el).forEach(b => b.setAttribute("aria-pressed", b === em)); return; }
     const eg = e.target.closest("[data-eg]"); if(eg){ f.g.value = fq(+eg.dataset.eg); fill(+eg.dataset.eg); return; }
+    if(e.target.closest("[data-hfav]")){
+      if(isHab()) D.habits = D.habits.filter(h => !(h.rec.length === 1 && norm(h.n) === norm(it.n)));
+      else D.habits.push({ id: uid("h"), n: it.n, m: it.m || "dej", rec: [{ n: it.n, g: it.g, k: it.k, p: it.p, c: it.c, l: it.l, sv: it.sv, svn: it.svn, u: it.u, por: it.por, code: it.code }] });
+      P.save(isHab() ? "Ajouté aux habituels" : "Retiré des habituels"); hfLabel(); renderHabits(); return;
+    }
     if(e.target.closest("[data-del]")){
       D.meals[state.date] = (D.meals[state.date] || []).filter(x => x !== it);
       if(!D.meals[state.date].length) delete D.meals[state.date];
@@ -997,7 +1022,68 @@ function renderTdee(){
     <p class="muted cal-hint" style="margin-top:2px">${r.n} jours notés à ${fmt(r.avg)} kcal en moyenne, poids ${Math.abs(perMonth) < 0.05 ? "stable" : (perMonth > 0 ? "+" : "") + dec(perMonth) + " kg/mois"} sur ${r.nw} pesées. Pour prendre ~1 kg par mois : ${fmt(target)} kcal minimum.</p>
     ${target !== D.calTargets.kcalMin ? `<button class="btn ghost sm" type="button" data-act="tdee-apply" data-k="${target}" style="margin-top:8px">Passer à ${fmt(target)}–${fmt(target + 200)} kcal</button>` : ""}`;
 }
-function refreshData(){ renderTotals(); renderDay(); renderWeek(); renderFoods(); renderTdee(); }
+function refreshData(){ renderTotals(); renderHabits(); renderDay(); renderWeek(); renderFoods(); renderTdee(); }
+
+/* ---------- habituels : le shaker et les aliments réguliers ---------- */
+const shortN = n => n.replace(/\(.*?\)/g, "").trim().split(/\s+/)[0].toLowerCase();
+function renderHabits(){
+  const el = $("#hab"); if(!el) return;
+  const H = D.habits || [];
+  el.innerHTML = H.length ? `<div class="hb-row" role="group" aria-label="Mes habituels">${H.map(h => `<button type="button" class="hb-chip" data-hab="${esc(h.id)}"><b>${esc(h.n)}</b><small>${fmt(sum(h.rec).kcal)} kcal</small></button>`).join("")}</div>` : "";
+}
+function habRow(h){
+  return `<div class="sr-row"><button type="button" class="sr-main" data-habopen="${esc(h.id)}"><span>★ ${esc(h.n)}</span><small>${fmt(sum(h.rec).kcal)} kcal · habituel${h.rec.length > 1 ? ` · ${h.rec.length} ingrédients` : ""}</small></button>
+    <button type="button" class="cal-plus add" data-habopen="${esc(h.id)}" aria-label="Ouvrir ${esc(h.n)}"><b>›</b></button></div>`;
+}
+function openHabit(id){
+  const h = (D.habits || []).find(x => x.id === id); if(!h) return;
+  const st = h.rec.map(x => ({ ...x, on: true })), multi = h.rec.length > 1;
+  let meal = h.m || defaultMeal();
+  const un = x => x.u === "ml" ? "ml" : "g";
+  const tot = () => sum(st.filter(x => x.on && (x.por || x.g > 0)));
+  const row = (x, i) => `<li class="ph${x.on ? "" : " off"}"><label class="cal-chk"><input type="checkbox" data-hon="${i}" checked><span>${esc(x.n)}</span></label>${x.por ? `<span></span><span></span>` : `<input class="cal-g" data-hg="${i}" inputmode="decimal" value="${fq(x.g)}" aria-label="Quantité de ${esc(x.n)}"><span class="muted">${un(x)}</span>`}<b>${fmt(forQty(x, x.g).kcal)}</b></li>`;
+  const el = sheetOpen("ed", `
+    <header class="ad-head"><div class="ad-grab" aria-hidden="true"><i></i></div>
+      <div class="ad-top"><h2>${esc(h.n)}</h2><button class="ad-x" type="button" data-adclose aria-label="Fermer">×</button></div></header>
+    <div class="ad-body ed-form hb-body">
+      <div class="ad-meals" role="group" aria-label="Repas">${MEALS.map(([k, l]) => `<button type="button" data-hm="${k}" aria-pressed="${k === meal}">${l}</button>`).join("")}</div>
+      <ul class="cal-items">${st.map(row).join("")}</ul>
+      <p class="muted cal-hint" style="margin:0">${multi ? "Décoche un ingrédient ou change les grammes pour cette fois. " : ""}Les grammes que tu ajoutes sont retenus pour la prochaine fois.</p>
+      <button class="btn ghost danger sm" type="button" data-hdel style="align-self:flex-start">Retirer des habituels</button>
+    </div>
+    <footer class="hb-foot"><p class="cd-mac2" id="hb-mac"></p><button class="btn green" type="button" id="hb-add"></button></footer>`, h.n);
+  const close = () => sheetClose(el), lis = $$(".cal-items li", el);
+  const upd = () => { const t = tot();
+    st.forEach((x, i) => { $("b", lis[i]).textContent = fmt(forQty(x, x.g).kcal); });
+    $("#hb-mac", el).innerHTML = `<span><b>${fmt(t.kcal)}</b> kcal</span><span>P <b>${fmt(t.p)}</b> g</span><span>G <b>${fmt(t.c)}</b> g</span><span>L <b>${fmt(t.l)}</b> g</span>`;
+    $("#hb-add", el).textContent = `Ajouter ${fmt(t.kcal)} kcal`; };
+  upd();
+  el.addEventListener("adclose", close);
+  el.addEventListener("click", e => {
+    if(e.target.closest("[data-adclose]")){ close(); return; }
+    const hm = e.target.closest("[data-hm]"); if(hm){ meal = hm.dataset.hm; $$("[data-hm]", el).forEach(b => b.setAttribute("aria-pressed", b === hm)); return; }
+    if(e.target.closest("[data-hdel]")){
+      if(!confirm(`Retirer « ${h.n} » de tes habituels ?`)) return;
+      D.habits = D.habits.filter(x => x !== h); P.save("Retiré des habituels"); renderHabits(); if(adEl && $("#sugg")) $("#sugg").innerHTML = suggestions(); close(); return; }
+    if(e.target.closest("#hb-add")){
+      const sel = st.filter(x => x.on && (x.por || x.g > 0));
+      if(!sel.length){ toast("Rien de coché"); return; }
+      st.forEach((x, i) => { if(x.on && x.g > 0) h.rec[i].g = x.g; }); h.m = meal;
+      let items;
+      if(!multi) items = [{ ...item(sel[0], sel[0].g, "hab"), m: meal }];
+      else { const t = sum(sel);
+        items = [{ id: uid("m"), n: h.n, g: 100, por: true, k: r1(t.kcal), p: r1(t.p), c: r1(t.c), l: r1(t.l), m: meal, src: "hab",
+          det: sel.map(x => `${shortN(x.n)} ${fq(x.g)}`).join(" · ") }]; }
+      addItems(items); close();
+    }
+  });
+  el.addEventListener("input", e => {
+    const g = e.target.closest("[data-hg]"); if(g){ const v = num(g.value); st[+g.dataset.hg].g = v != null && v >= 0 ? v : 0; upd(); }
+  });
+  el.addEventListener("change", e => {
+    const c = e.target.closest("[data-hon]"); if(c){ st[+c.dataset.hon].on = c.checked; c.closest("li").classList.toggle("off", !c.checked); upd(); }
+  });
+}
 
 /* ---------- actions ---------- */
 function addItems(items){
@@ -1036,7 +1122,7 @@ function portionTxt(f, g){
 function history(){
   const map = new Map(), dates = Object.keys(D.meals).sort().reverse();
   for(const d of dates) for(const it of D.meals[d] || []){
-    if(!it || !it.n || !(it.g > 0)) continue;
+    if(!it || !it.n || !(it.g > 0) || it.det) continue;
     const key = norm(it.n);
     let h = map.get(key);
     if(!h){ h = { n: it.n, k: it.k, p: it.p, c: it.c, l: it.l, g: it.g, por: !!it.por, code: it.code, sv: it.sv, svn: it.svn, u: it.u, src: it.src, last: d, cnt: 0, meals: {}, hist: true }; map.set(key, h); }
@@ -1087,6 +1173,7 @@ function bindStatic(){
       if(m === "chat"){ const t = $("#ch-form textarea"); t && t.focus(); }
       if(m === "search"){ const i = $("#sr-q"); i && i.focus(); }
       return; }
+    const hb = e.target.closest("[data-hab]"); if(hb){ openHabit(hb.dataset.hab); return; }
     const am = e.target.closest("[data-add-meal]"); if(am){ openAdd(null, am.dataset.addMeal); return; }
     const row = e.target.closest("[data-it]"); if(row){ openEdit(row.dataset.it); return; }
     const cp = e.target.closest("[data-copy]");
@@ -1327,6 +1414,7 @@ function bindAdd(){
     q.oninput = () => { state.q = q.value; state.open = null; state.g = ""; sg.innerHTML = suggestions(); };
     q.onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); q.blur(); } };
     sg.onclick = e => {
+      const ho = e.target.closest("[data-habopen]"); if(ho){ openHabit(ho.dataset.habopen); return; }
       const qk = e.target.closest("[data-quick]");
       if(qk){ const h = state.list[+qk.dataset.quick]; if(!h) return;
         addItems([item(h, h.g, h.src || "base")]); state.q = q.value = ""; state.open = null; sg.innerHTML = suggestions(); return; }

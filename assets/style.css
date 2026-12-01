@@ -908,3 +908,21 @@ html.ad-lock .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 14px)}
 .btn.ghost.danger{color:#ffb1a8;border-color:rgba(255,107,94,.35)}
 .ad-body .cal-2btn .btn svg{flex:none}
 .ad-body .cal-favs{margin-top:16px}
+
+/* Habituels : shaker et aliments réguliers */
+.cd-hab:empty{display:none}
+.hb-row{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin:0 0 4px;scrollbar-width:none}
+.hb-row::-webkit-scrollbar{display:none}
+.hb-chip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:92px;padding:9px 14px;border-radius:14px;border:1px solid rgba(255,138,31,.4);
+  background:rgba(255,138,31,.1);color:var(--text);cursor:pointer;text-align:left;font:inherit}
+.hb-chip b{font-size:14px;font-weight:800;white-space:nowrap}
+.hb-chip small{color:var(--muted);font-weight:700;font-size:12px}
+.hb-chip:active{transform:scale(.97)}
+.hb-chip::before{content:"★";position:absolute;opacity:0}
+.ed-form .cal-items li.ph{grid-template-columns:minmax(0,1fr) 72px 20px 52px}
+.hb-body{display:flex;flex-direction:column;gap:12px}
+.hb-body > *{flex:none}
+.hb-body .ad-meals{overflow:visible;flex-wrap:wrap;margin:0;padding:0}
+.hb-foot{flex:none;display:grid;gap:8px;padding:10px 16px calc(env(safe-area-inset-bottom) + 14px);border-top:1px solid var(--glass-line);background:#0e1430}
+.hb-foot .cd-mac2{margin:0;justify-content:center}
+.cd-hab{margin-top:12px}
