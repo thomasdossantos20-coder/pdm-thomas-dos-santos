@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-01T09:42:07.894Z",
+ "updatedAt": "2026-12-01T09:42:40.137Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2691,6 +2691,21 @@
     "svn": "portion",
     "u": "ml"
    }
+  ],
+  "2026-12-01": [
+   {
+    "id": "mmx4idm2w27vn",
+    "n": "Shaker",
+    "g": 100,
+    "por": true,
+    "k": 867.4,
+    "p": 47.1,
+    "c": 73.1,
+    "l": 42.6,
+    "m": "pdj",
+    "src": "hab",
+    "det": "whey 30 · flocons 50 · banane 110 · miel 15 · beurre 20 · amandes 30 · huile 10 · lait 250"
+   }
   ]
  },
  "customFoods": [
@@ -2825,7 +2840,7 @@
     },
     {
      "n": "Banane",
-     "g": 120,
+     "g": 110,
      "k": 88,
      "p": 1.1,
      "c": 22.8,
@@ -2857,7 +2872,7 @@
     },
     {
      "n": "Huile de colza",
-     "g": 11,
+     "g": 10,
      "k": 900,
      "p": 0,
      "c": 0,
