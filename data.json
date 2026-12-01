@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-01T12:37:49.641Z",
+ "updatedAt": "2026-12-01T21:12:06.603Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2742,6 +2742,28 @@
     "l": 13.5,
     "m": "dej",
     "src": "photo"
+   },
+   {
+    "id": "mmx5708ne9fis",
+    "n": "Pâtes cuites",
+    "g": 300,
+    "k": 150,
+    "p": 5.5,
+    "c": 29,
+    "l": 0.9,
+    "m": "din",
+    "src": "chat"
+   },
+   {
+    "id": "mmx5708ne7vvi",
+    "n": "Sauce carbonara (crème lardons)",
+    "g": 80,
+    "k": 250,
+    "p": 8,
+    "c": 4,
+    "l": 22,
+    "m": "din",
+    "src": "chat"
    }
   ]
  },
