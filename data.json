@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-01T09:44:04.543Z",
+ "updatedAt": "2026-12-01T12:37:49.641Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2720,6 +2720,28 @@
     "sv": 60,
     "svn": "portion",
     "u": "ml"
+   },
+   {
+    "id": "mmx4omv9kn9wd",
+    "n": "Riz blanc cuit",
+    "g": 300,
+    "k": 130,
+    "p": 2.7,
+    "c": 28,
+    "l": 0.3,
+    "m": "dej",
+    "src": "photo"
+   },
+   {
+    "id": "mmx4omv9khh1u",
+    "n": "Poulet au curry et lait de coco",
+    "g": 200,
+    "k": 190,
+    "p": 12.5,
+    "c": 3.5,
+    "l": 13.5,
+    "m": "dej",
+    "src": "photo"
    }
   ]
  },
