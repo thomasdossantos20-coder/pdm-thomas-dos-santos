@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-01T21:12:06.603Z",
+ "updatedAt": "2026-12-02T18:44:17.822Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -634,14 +634,9 @@
          "v": 25,
          "gym": "Paris",
          "date": null
-        },
-        {
-         "v": 27.5,
-         "gym": "Paris",
-         "date": null
         }
        ],
-       "note": "Faire 7 belles reps puis dégressif haltère 12 ou 10. Faire 27,5 et viser 7-8 reps puis dégressif"
+       "note": "Faire 25 belles"
       },
       {
        "id": "e9",
