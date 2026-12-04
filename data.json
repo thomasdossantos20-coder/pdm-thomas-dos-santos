@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-04T17:40:32.429Z",
+ "updatedAt": "2026-12-04T17:40:34.259Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -845,6 +845,11 @@
          "v": 52.5,
          "gym": null,
          "date": null
+        },
+        {
+         "v": 55,
+         "gym": "Courbevoie",
+         "date": "2026-12-04"
         }
        ],
        "note": "Faire 57,5 bien contrôlé quitte à descendre quitte à faire que 6"
