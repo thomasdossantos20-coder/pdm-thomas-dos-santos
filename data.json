@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-04T18:07:31.641Z",
+ "updatedAt": "2026-12-04T18:07:33.631Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -961,6 +961,11 @@
          "v": 24,
          "gym": "Courbevoie",
          "date": "2026-11-20"
+        },
+        {
+         "v": 26,
+         "gym": "Courbevoie",
+         "date": "2026-12-04"
         }
        ],
        "note": "Prendre 26 mais s'échauffer à 16 avant et bien contrôler"
