@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-04T18:07:33.631Z",
+ "updatedAt": "2026-12-05T20:41:03.291Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2769,6 +2769,30 @@
     "l": 22,
     "m": "din",
     "src": "chat"
+   }
+  ],
+  "2026-12-05": [
+   {
+    "id": "mmxavnpkr44vs",
+    "n": "Riz basmati cuit",
+    "g": 350,
+    "k": 130,
+    "p": 2.7,
+    "c": 28,
+    "l": 0.3,
+    "m": "din",
+    "src": "photo"
+   },
+   {
+    "id": "mmxavnpkrzwoq",
+    "n": "Cassoulet (haricots, sauce et viandes)",
+    "g": 400,
+    "k": 110,
+    "p": 6,
+    "c": 9,
+    "l": 5.5,
+    "m": "din",
+    "src": "photo"
    }
   ]
  },
