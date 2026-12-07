@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-06T10:04:11.011Z",
+ "updatedAt": "2026-12-07T19:23:46.886Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -492,6 +492,11 @@
          "v": 77.5,
          "gym": "Courbevoie",
          "date": "2026-11-16"
+        },
+        {
+         "v": 82.5,
+         "gym": "Courbevoie",
+         "date": "2026-12-07"
         }
        ],
        "note": "Faire 80 dis bien coller"
