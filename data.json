@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-07T19:23:46.886Z",
+ "updatedAt": "2026-12-08T12:48:08.142Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2805,9 +2805,34 @@
     "m": "din",
     "src": "photo"
    }
+  ],
+  "2026-12-08": [
+   {
+    "id": "mmxep336597tz",
+    "n": "Suédois Poulet tandoori · Sodebo",
+    "g": 135,
+    "k": 278,
+    "p": 10,
+    "c": 36,
+    "l": 9.7,
+    "m": "dej",
+    "src": "off",
+    "code": "3242272891352",
+    "sv": 135,
+    "svn": "portion"
+   }
   ]
  },
  "customFoods": [
+  {
+   "n": "Suédois Poulet tandoori · Sodebo",
+   "k": 278,
+   "p": 10,
+   "c": 36,
+   "l": 9.7,
+   "code": "3242272891352",
+   "serving": 135
+  },
   {
    "n": "LION protéines · Nestlé",
    "k": 405,
