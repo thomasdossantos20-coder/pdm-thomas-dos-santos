@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-08T12:48:08.142Z",
+ "updatedAt": "2026-12-08T14:21:00.008Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2820,10 +2820,34 @@
     "code": "3242272891352",
     "sv": 135,
     "svn": "portion"
+   },
+   {
+    "id": "mmxeseig73luy",
+    "n": "Coca-Cola",
+    "g": 330,
+    "k": 42,
+    "p": 0,
+    "c": 10.6,
+    "l": 0,
+    "m": "col",
+    "src": "off",
+    "code": "5000112677973",
+    "sv": 330,
+    "svn": "portion",
+    "u": "ml"
    }
   ]
  },
  "customFoods": [
+  {
+   "n": "Coca-Cola",
+   "k": 42,
+   "p": 0,
+   "c": 10.6,
+   "l": 0,
+   "code": "5000112677973",
+   "serving": 330
+  },
   {
    "n": "Suédois Poulet tandoori · Sodebo",
    "k": 278,
