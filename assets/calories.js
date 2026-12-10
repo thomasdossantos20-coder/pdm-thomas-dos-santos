@@ -39,6 +39,18 @@ if(!D.habitsInit && !D.habits.some(h => h.id === "h-shaker")){
     { n: "Lait d'amande sans sucre", g: 250, k: 18, p: 0.4, c: 0.4, l: 1.4, u: "ml" }] });
   D.habitsInit = 1; P.save();
 }
+if(!(D.habitsV >= 2)){
+  const food = (n, g, k, p, c, l, u) => ({ n, g, k, p, c, l, ...(u ? { u } : {}) });
+  const recipe = (id, n, rec) => { const h = D.habits.find(x => x.id === id); if(h) h.rec = rec; else D.habits.push({ id, n, m: "pdj", rec }); };
+  recipe("h-shaker", "Shaker", [
+    food("Whey chocolat", 30, 367, 90, 0, 1), food("Farine d'avoine", 50, 364, 10, 70, 3.1), food("Banane", 110, 88, 1.1, 22.8, 0.3),
+    food("Miel", 15, 300, 0.3, 80, 0), food("Beurre de cacahuète", 20, 600, 25, 10, 50), food("Huile de colza", 10, 900, 0, 0, 100),
+    food("Lait de soja protéiné Bjorg", 350, 58, 5.2, 2.7, 2.6, "ml")]);
+  recipe("h-pdj-lion", "Petit-déj Lion", [
+    food("Céréales Lion protéines", 50, 405, 15, 67.6, 6.9), food("Lait demi-écrémé", 20, 46, 3.3, 4.8, 1.6, "ml"),
+    food("Pain de mie complet Harrys", 42.9, 280, 7.7, 43, 6.8), food("Miel", 10, 300, 0.3, 80, 0)]);
+  D.habitsV = 2; P.save();
+}
 if(!(D.calTargets.v >= 3)){ Object.assign(D.calTargets, { kg: D.calTargets.kg || 73 }, macroFor(D.calTargets.kg || 73, D.calTargets.kcalMin || 3000), { v: 3 }); P.save(); }
 
 /* ---------- utilitaires ---------- */
@@ -334,10 +346,10 @@ function render(){
     <label class="cd-date"><b>${dayLabel()}</b><small>${long}</small><input type="date" id="cal-day" value="${state.date}" aria-label="Choisir le jour"></label>
     <button class="cd-arrow" type="button" data-act="day" data-d="1" aria-label="Jour suivant">›</button>
   </div>
-  <div id="hab" class="cd-hab"></div>
   <section class="panel cd-sum" id="tot" aria-label="Total du jour"></section>
+  <div id="hab" class="cd-hab"></div>
   <div class="cd-quick" role="group" aria-label="Ajouter un aliment">
-    <button type="button" data-open="chat">${ico("chat")}<span>Écrire</span></button>
+    <button type="button" data-open="chat" data-talk>${ico("mic")}<span>Parler</span></button>
     <label class="cd-qbtn">${ico("photo")}<span>Photo</span><input type="file" accept="image/*" capture="environment" data-qphoto hidden></label>
     <button type="button" data-open="scan">${ico("scan")}<span>Code-barres</span></button>
     <button type="button" data-open="search">${ico("search")}<span>Chercher</span></button>
@@ -693,6 +705,7 @@ function dockHtml(pr){
       </div>
       <div class="seg yk-meal" role="group" aria-label="Repas">${MEALS.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="${k === state.meal}">${l}</button>`).join("")}</div>
       <p class="yk-sum" aria-live="polite">${sumTxt(q)}</p>
+      ${(D.habits || []).some(h => h.rec.length === 1 && h.rec[0].code === pr.code) ? "" : `<label class="cal-chk"><input type="checkbox" name="often"><span>Je le prends souvent</span></label>`}
     </div>
     <button class="btn green big" type="submit" data-eat>J'en ai mangé</button>
   </form>`;
@@ -781,7 +794,9 @@ function bindDock(){
     if(!g || g <= 0){ toast("Indique la quantité"); prod.g.focus(); return; }
     if(pr.src !== "perso") saveFood({ n: pr.n, k: pr.k, p: pr.p, c: pr.c, l: pr.l, code: pr.code, serving: g });
     else { const f = D.customFoods.find(x => x.code === pr.code); if(f) f.serving = g; }
-    addItems([item(pr, g, "off")]); state.scan = null; closeSheet();
+    const it = item(pr, g, "off");
+    if(prod.often && prod.often.checked) D.habits.push({ id: uid("h"), n: pr.n, m: it.m, rec: [{ n: pr.n, g, k: it.k, p: it.p, c: it.c, l: it.l, sv: it.sv, svn: it.svn, u: it.u, code: it.code }] });
+    addItems([it]); state.scan = null; closeSheet();
   };
 }
 /* alternatives mieux notées dans la même catégorie (recherche Open Food Facts, mise en cache 7 jours) */
@@ -1029,7 +1044,14 @@ const shortN = n => n.replace(/\(.*?\)/g, "").trim().split(/\s+/)[0].toLowerCase
 function renderHabits(){
   const el = $("#hab"); if(!el) return;
   const H = D.habits || [];
-  el.innerHTML = H.length ? `<div class="hb-row" role="group" aria-label="Mes habituels">${H.map(h => `<button type="button" class="hb-chip" data-hab="${esc(h.id)}"><b>${esc(h.n)}</b><small>${fmt(sum(h.rec).kcal)} kcal</small></button>`).join("")}</div>` : "";
+  el.innerHTML = H.length ? `<h2 class="hb-title">Je prends souvent</h2><ul class="hb-list">${H.map(h => `<li><button type="button" class="hb-open" data-hab="${esc(h.id)}"><b>${esc(h.n)}</b><small>${fmt(sum(h.rec).kcal)} kcal · P ${fmt(sum(h.rec).p)} g · modifier</small></button><button type="button" class="hb-plus" data-habadd="${esc(h.id)}" aria-label="Ajouter ${esc(h.n)}">+</button></li>`).join("")}</ul>` : "";
+}
+/* une ligne du jour à partir d'un habituel : recette regroupée, ou aliment seul */
+function habItem(h, sel, meal){
+  if(h.rec.length === 1) return { ...item(sel[0], sel[0].g, "hab"), m: meal };
+  const t = sum(sel);
+  return { id: uid("m"), n: h.n, g: 100, por: true, k: r1(t.kcal), p: r1(t.p), c: r1(t.c), l: r1(t.l), m: meal, src: "hab",
+    det: sel.map(x => `${shortN(x.n)} ${fq(x.g)}`).join(" · ") };
 }
 function habRow(h){
   return `<div class="sr-row"><button type="button" class="sr-main" data-habopen="${esc(h.id)}"><span>★ ${esc(h.n)}</span><small>${fmt(sum(h.rec).kcal)} kcal · habituel${h.rec.length > 1 ? ` · ${h.rec.length} ingrédients` : ""}</small></button>
@@ -1069,12 +1091,7 @@ function openHabit(id){
       const sel = st.filter(x => x.on && (x.por || x.g > 0));
       if(!sel.length){ toast("Rien de coché"); return; }
       st.forEach((x, i) => { if(x.on && x.g > 0) h.rec[i].g = x.g; }); h.m = meal;
-      let items;
-      if(!multi) items = [{ ...item(sel[0], sel[0].g, "hab"), m: meal }];
-      else { const t = sum(sel);
-        items = [{ id: uid("m"), n: h.n, g: 100, por: true, k: r1(t.kcal), p: r1(t.p), c: r1(t.c), l: r1(t.l), m: meal, src: "hab",
-          det: sel.map(x => `${shortN(x.n)} ${fq(x.g)}`).join(" · ") }]; }
-      addItems(items); close();
+      addItems([habItem(h, sel, meal)]); close();
     }
   });
   el.addEventListener("input", e => {
@@ -1170,9 +1187,12 @@ function bindStatic(){
     const op = e.target.closest("[data-open]");
     if(op){ const m = op.dataset.open; openAdd(m, mealNow());
       if(m === "scan") startCamera();
-      if(m === "chat"){ const t = $("#ch-form textarea"); t && t.focus(); }
+      if(m === "chat"){ const mic = $("#ch-form [data-mic]");
+        if(op.hasAttribute("data-talk") && mic && !mic.rec) mic.click(); else { const t = $("#ch-form textarea"); t && t.focus(); } }
       if(m === "search"){ const i = $("#sr-q"); i && i.focus(); }
       return; }
+    const ha = e.target.closest("[data-habadd]");
+    if(ha){ const h = D.habits.find(x => x.id === ha.dataset.habadd); if(h) addItems([habItem(h, h.rec, h.m || mealNow())]); return; }
     const hb = e.target.closest("[data-hab]"); if(hb){ openHabit(hb.dataset.hab); return; }
     const am = e.target.closest("[data-add-meal]"); if(am){ openAdd(null, am.dataset.addMeal); return; }
     const row = e.target.closest("[data-it]"); if(row){ openEdit(row.dataset.it); return; }
