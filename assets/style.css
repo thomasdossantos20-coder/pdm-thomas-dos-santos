@@ -1114,3 +1114,4 @@ a.rank-pill::after{content:"›";margin-left:2px;opacity:.7}
 .hud-label em{font-style:normal;font-weight:900;color:#4DBA74}
 .hud-label.on-floor{color:#2A2D33;text-shadow:none;border-bottom-color:rgba(42,45,51,.65)}
 .hud-dot.hidden,.hud-label.hidden{opacity:0}
+.body-stage .body-legend i{background:linear-gradient(90deg,#5C3634,#A2302A,#F0582A)}

@@ -6,9 +6,9 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "./vendor/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "./vendor/environments/RoomEnvironment.js";
 
-const MODEL = "assets/models/corps.glb?v=39";
+const MODEL = "assets/models/corps.glb?v=40";
 /* rouge musculaire : terne quand le muscle n'a pas progressé, vif et chaud quand il monte */
-const LOW = new THREE.Color("#7F93BE"), MID = new THREE.Color("#E9EEF8"), HIGH = new THREE.Color("#FF7A2A"), OFF = new THREE.Color("#4A5068");
+const LOW = new THREE.Color("#5C3634"), MID = new THREE.Color("#A2302A"), HIGH = new THREE.Color("#F0582A"), OFF = new THREE.Color("#3A2E33");
 function levelColor(o){
   if(!o.trained) return OFF.clone();
   const t = Math.max(0, Math.min(1, o.version - 1));
@@ -102,14 +102,40 @@ export function mountBody(host, analysis, opts = {}){
 
   const body = new THREE.Group(); scene.add(body);
   const mirror = new THREE.Group(); mirror.scale.y = -1; scene.add(mirror);
+  /* matière musculaire pleine + effets scanner injectés dans le shader standard :
+     liseré lumineux sur les bords, lignes de niveau, balayage, apparition pixelisée */
+  function scanned(mat, o = {}){
+    mat.userData.u = { uDim:{ value:1 }, uRim:{ value:o.rim ?? 1 }, uRimColor:{ value:new THREE.Color(o.rimColor || "#CFE0FF") }, uLines:{ value:o.lines ?? .35 } };
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U, mat.userData.u);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vWY;")
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+        varying float vWY; uniform float uTime, uReveal, uScan, uDim, uRim, uLines; uniform vec3 uRimColor;
+        float hashS(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+        .replace("void main() {", `void main() {
+          float edgeR = uReveal - vWY;
+          if(edgeR < 0.) discard;
+          if(edgeR < .14 && hashS(floor(gl_FragCoord.xy / 7.) + floor(uTime * 14.)) > edgeR / .14) discard;`)
+        .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+          float fr = pow(1. - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0., 1.), 3.);
+          float ln = smoothstep(.9, 1., fract(vWY * 70.)) * uLines;
+          float sc = exp(-pow((vWY - uScan) * 16., 2.));
+          float frontR = smoothstep(.03, 0., edgeR);
+          gl_FragColor.rgb = gl_FragColor.rgb * uDim + uRimColor * fr * uRim * (.35 + .65 * uDim) + vec3(1.) * ln * .08 * uDim
+            + vec3(1., .62, .3) * sc * .45 + vec3(1.) * frontR * 1.4;`);
+    };
+    return mat;
+  }
+  const muscleMat = (color, o = {}) => scanned(new THREE.MeshPhysicalMaterial({ color, roughness:.45, clearcoat:.45, clearcoatRoughness:.45,
+    sheen:.5, sheenColor:new THREE.Color("#FFB59A"), emissive:new THREE.Color(o.emissive || "#000"), emissiveIntensity:o.ei ?? 0 }), o);
   const mats = {}, solids = {}, anchors = {};
   for(const o of analysis.list){
-    const col = levelColor(o);
-    mats[o.id] = xray(col, { base:.13, power:1.8, lines:.6 });
-    solids[o.id] = new THREE.MeshPhysicalMaterial({ color:"#FF6A1F", roughness:.38, clearcoat:.5, clearcoatRoughness:.4, emissive:new THREE.Color("#FF4A10"), emissiveIntensity:.35 });
+    mats[o.id] = muscleMat(levelColor(o));
+    solids[o.id] = muscleMat("#FF6A1F", { emissive:"#FF4A10", ei:.35, rimColor:"#FFE2C8" });
   }
-  const otherMat = xray("#9AA2B8", { lines:.35, base:.07, power:1.9 });
-  const boneMat = xray("#DDE3F5", { power:2.6, base:.015, lines:0 });
+  const otherMat = muscleMat("#4E2E2E", { rim:.8 });
+  const boneMat = scanned(new THREE.MeshStandardMaterial({ color:"#D9D0BF", roughness:.6 }), { rim:.6, lines:.15 });
   const mirrorMat = xray("#C9CFDD", { mirror:true, lines:0 });
   const meshesById = {};
 
@@ -207,13 +233,11 @@ export function mountBody(host, analysis, opts = {}){
   function paint(){
     for(const [id, list] of Object.entries(meshesById)){
       const on = !selected || id === selected;
-      for(const m of list){
-        if(id === selected){ m.material = solids[id]; m.renderOrder = 1; }
-        else { m.material = mats[id]; m.renderOrder = 3; if(mats[id].uniforms) mats[id].uniforms.uDim.value = on ? 1 : .45; }
-      }
+      for(const m of list) m.material = id === selected ? solids[id] : mats[id];
+      mats[id].userData.u.uDim.value = on ? 1 : .32;
     }
-    otherMat.uniforms.uDim.value = selected ? .45 : 1;
-    boneMat.uniforms.uDim.value = selected ? .6 : 1;
+    otherMat.userData.u.uDim.value = selected ? .32 : 1;
+    boneMat.userData.u.uDim.value = selected ? .4 : 1;
   }
   const FRONT = ["epaules","pecs","avantbras","quadriceps"], BACK = ["trapezes","dorsaux","ischios","mollets"];
   function defaultLabels(){ return (Math.cos(rotY) < 0 ? BACK : FRONT).filter(id => anchors[id]); }
@@ -341,9 +365,9 @@ export function mountBody(host, analysis, opts = {}){
       o.geometry = g;
       o.position.set(0,0,0); o.rotation.set(0,0,0); o.scale.set(1,1,1);
       const id = o.name.replace(/_\d+$/, "");
-      if(id === "squelette"){ o.material = boneMat; o.renderOrder = 2; }
-      else if(mats[id]){ o.material = mats[id]; o.renderOrder = 3; o.userData.id = id; anchors[id] = anchorOf(o.geometry, analysis.muscles[id].side === "b"); (meshesById[id] = meshesById[id] || []).push(o); }
-      else { o.material = otherMat; o.renderOrder = 3; }
+      if(id === "squelette"){ o.material = boneMat; }
+      else if(mats[id]){ o.material = mats[id]; o.userData.id = id; anchors[id] = anchorOf(o.geometry, analysis.muscles[id].side === "b"); (meshesById[id] = meshesById[id] || []).push(o); }
+      else { o.material = otherMat; }
       body.add(o);
       if(id !== "squelette"){ const r = new THREE.Mesh(o.geometry, mirrorMat); r.renderOrder = 1; mirror.add(r); }
     }
