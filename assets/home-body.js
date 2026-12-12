@@ -1,5 +1,5 @@
 /* PDM — accueil : section « Ton corps » (3D + fiche muscle) */
-import { mountBody } from "./body3d.js?v=37";
+import { mountBody } from "./body3d.js?v=38";
 
 const P = window.PDM, B = window.PDMBody, { $, esc, fmtLoad } = P;
 let started = false;
@@ -91,6 +91,7 @@ function start(){
     stage.querySelectorAll(".body-ctrl button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     viewer.showSide(b.dataset.side === "b");
   });
+  stage.querySelector(".body-reset").addEventListener("click", () => viewer && viewer.reset());
   try { viewer = mountBody(stage, A, { onSelect: id => show(id) }); } catch(e){ console.error(e); }
   if(!viewer) stage.style.display = "none";
   window.__body = viewer;

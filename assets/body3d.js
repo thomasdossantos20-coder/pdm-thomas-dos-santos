@@ -4,7 +4,7 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "./vendor/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "./vendor/environments/RoomEnvironment.js";
 
-const MODEL = "assets/models/corps.glb?v=37";
+const MODEL = "assets/models/corps.glb?v=38";
 /* rouge musculaire : terne quand le muscle n'a pas progressé, vif et chaud quand il monte */
 const LOW = new THREE.Color("#4A3533"), MID = new THREE.Color("#8E2620"), HIGH = new THREE.Color("#FF7424"), OFF = new THREE.Color("#2E2A30");
 function levelColor(o){
@@ -84,10 +84,13 @@ export function mountBody(host, analysis, opts = {}){
     }).join("");
   }
 
-  /* ---------- interaction ---------- */
-  let rotY = .25, rotTarget = .25, vel = 0, dragging = false, lastX = 0, downX = 0, downY = 0, idle = 0;
+  /* ---------- interaction : 1 doigt tourne, 2 doigts zooment et déplacent, double-tap recentre ---------- */
+  let rotY = .25, rotTarget = .25, vel = 0, idle = 0;
+  let el = .05, elT = .05, zoom = 1, zoomT = 1;
+  const pan = new THREE.Vector2(0, 0), panT = new THREE.Vector2(0, 0);
   let selected = null, pulse = 0, needs = true, ready = false;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const ptrs = new Map(); let gesture = null, downX = 0, downY = 0, moved = 0, lastTap = 0;
   function pick(cx, cy){
     const r = canvas.getBoundingClientRect();
     ndc.set(((cx - r.left)/r.width)*2-1, -((cy - r.top)/r.height)*2+1);
@@ -95,13 +98,61 @@ export function mountBody(host, analysis, opts = {}){
     const hit = ray.intersectObjects(body.children, false)[0];
     return hit && hit.object.userData.id ? hit.object.userData.id : null;
   }
-  canvas.addEventListener("pointerdown", e => { dragging = true; lastX = downX = e.clientX; downY = e.clientY; vel = 0; idle = 0; canvas.setPointerCapture(e.pointerId); wake(); });
-  canvas.addEventListener("pointermove", e => { if(!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; rotTarget += dx * .011; vel = dx * .011; wake(); });
-  canvas.addEventListener("pointerup", e => {
-    dragging = false;
-    if(ready && Math.abs(e.clientX - downX) < 7 && Math.abs(e.clientY - downY) < 7){ const id = pick(e.clientX, e.clientY); if(id) select(id, false); }
+  const wpp = () => (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) * baseDist / zoomT) / host.clientHeight;
+  function zoomAt(f, cx, cy){
+    const r = canvas.getBoundingClientRect();
+    const ox = cx - r.left - r.width/2, oy = cy - r.top - r.height/2;
+    const w0 = wpp();
+    zoomT = THREE.MathUtils.clamp(zoomT * f, 1, 7);
+    const w1 = wpp();
+    panT.x += ox * (w0 - w1); panT.y -= oy * (w0 - w1);
+    if(zoomT === 1) panT.set(0, 0);
+    syncTouch(); idle = 0; wake();
+  }
+  function syncTouch(){ const z = zoomT > 1.02; canvas.style.touchAction = z ? "none" : "pan-y"; host.classList.toggle("zoomed", z); }
+  function reset(){ zoomT = 1; panT.set(0,0); elT = .05; syncTouch(); wake(); }
+  const mid = () => { const a = [...ptrs.values()]; return { x:(a[0].x+a[1].x)/2, y:(a[0].y+a[1].y)/2, d:Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y), ang:Math.atan2(a[1].y-a[0].y, a[1].x-a[0].x) }; };
+  canvas.addEventListener("pointerdown", e => {
+    ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    try { canvas.setPointerCapture(e.pointerId); } catch(_){}
+    if(ptrs.size === 1){ gesture = "one"; downX = e.clientX; downY = e.clientY; moved = 0; vel = 0; }
+    if(ptrs.size === 2){ gesture = { ...mid() }; }
+    idle = 0; wake();
   });
-  canvas.addEventListener("pointercancel", () => dragging = false);
+  canvas.addEventListener("pointermove", e => {
+    const p = ptrs.get(e.pointerId); if(!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if(ptrs.size === 1 && gesture === "one"){
+      moved += Math.abs(dx) + Math.abs(dy);
+      rotTarget += dx * .011; vel = dx * .011;
+      if(zoomT > 1.02) elT = THREE.MathUtils.clamp(elT + dy * .006, -.7, .9);
+    } else if(ptrs.size === 2 && gesture && gesture !== "one"){
+      const m = mid();
+      if(gesture.d > 0) zoomAt(m.d / gesture.d, m.x, m.y);
+      const w = wpp(); panT.x -= (m.x - gesture.x) * w; panT.y += (m.y - gesture.y) * w;
+      rotTarget += (m.ang - gesture.ang) * 1.0;
+      Object.assign(gesture, m); moved += 99;
+    }
+    idle = 0; wake();
+  });
+  function up(e){
+    const wasOne = ptrs.size === 1 && gesture === "one";
+    ptrs.delete(e.pointerId);
+    if(ptrs.size === 1){ gesture = "one-rest"; }
+    if(ptrs.size === 0){
+      if(wasOne && moved < 8 && ready){
+        const now = performance.now();
+        if(now - lastTap < 300){ reset(); lastTap = 0; }
+        else { lastTap = now; const id = pick(e.clientX, e.clientY); if(id) select(id, false, true); }
+      }
+      gesture = null;
+    }
+  }
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("wheel", e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive:false });
+  canvas.addEventListener("gesturestart", e => e.preventDefault());
 
   function paint(){
     for(const [k, m] of Object.entries(mats)){
@@ -118,26 +169,41 @@ export function mountBody(host, analysis, opts = {}){
     const weak = best && tr.filter(o => o.id !== best.id && o.side === best.side && Math.abs(anchors[o.id].y - anchors[best.id].y) > .25).sort((a,b) => a.version - b.version)[0];
     return [best && best.id, weak && weak.id];
   }
-  function select(id, turn = true){
+  function focus(id){
+    const a = anchors[id]; if(!a) return;
+    zoomT = 2.2; elT = .05;
+    panT.set(0, a.y - target.y);
+    syncTouch();
+  }
+  function select(id, turn = true, fromTap = false){
     selected = id; pulse = 0; paint();
     if(id && turn){
       const want = analysis.muscles[id].side === "b" ? Math.PI : 0;
       rotTarget = want + Math.round((rotTarget - want) / (Math.PI*2)) * Math.PI * 2;
     }
+    if(id && !fromTap) focus(id);
+    if(!id) reset();
     setLabels(id ? [id] : defaultLabels());
     idle = 0; wake();
     if(opts.onSelect && id) opts.onSelect(id);
   }
 
   /* ---------- boucle ---------- */
-  let running = false, visible = true, t0 = performance.now();
+  let running = false, visible = true, t0 = performance.now(), baseDist = 4;
+  const look = new THREE.Vector3();
+  function placeCamera(){
+    const d = baseDist / zoom;
+    look.set(target.x + pan.x, target.y + pan.y, 0);
+    camera.position.set(look.x, look.y + Math.sin(el) * d + .1 / zoom, Math.cos(el) * d);
+    camera.lookAt(look);
+  }
   function size(){
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const tn = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    camera.position.set(0, 1.0, Math.max(1.95 / tn, .95 / (tn * camera.aspect)));
-    camera.lookAt(target); camera.updateProjectionMatrix();
+    baseDist = Math.max(1.95 / tn, .95 / (tn * camera.aspect));
+    camera.updateProjectionMatrix();
     needs = true; wake();
   }
   const tmp = new THREE.Vector3();
@@ -159,22 +225,25 @@ export function mountBody(host, analysis, opts = {}){
       if(!right && x - sw < 12) x = 12 + sw;
       el.style.transform = `translate(${x}px, ${y}px)`;
       el.classList.toggle("left", !right);
-      el.classList.toggle("hidden", !facing);
+      el.classList.toggle("hidden", !facing || Math.abs(tmp.x) > .98 || Math.abs(tmp.y) > .98);
     }
   }
   function frame(now){
     const dt = Math.min(.05, (now - t0) / 1000); t0 = now; idle += dt;
+    const dragging = ptrs.size > 0;
     if(!dragging){
-      if(!RM && !selected && idle > 2.5) rotTarget += dt * .3;
+      if(!RM && !selected && zoomT <= 1.02 && idle > 2.5) rotTarget += dt * .3;
       if(Math.abs(vel) > .0005){ rotTarget += vel; vel *= .9; }
     }
-    rotY += (rotTarget - rotY) * Math.min(1, dt * 7);
+    const k = Math.min(1, dt * 7);
+    rotY += (rotTarget - rotY) * k; zoom += (zoomT - zoom) * k; el += (elT - el) * k; pan.lerp(panT, k);
+    placeCamera();
     body.rotation.y = rotY;
     if(selected){ pulse += dt; const col = levelColor(analysis.muscles[selected]); mats[selected].emissive.copy(col).multiplyScalar(.3 + Math.sin(pulse*4)*.18); }
     body.updateMatrixWorld();
     renderer.render(scene, camera);
     if(ready) placeLabels();
-    const moving = dragging || Math.abs(rotTarget - rotY) > .0008 || Math.abs(vel) > .0005 || selected || (!RM && idle > 2.5);
+    const moving = dragging || Math.abs(rotTarget - rotY) > .0008 || Math.abs(zoomT - zoom) > .002 || Math.abs(elT - el) > .001 || pan.distanceTo(panT) > .0005 || Math.abs(vel) > .0005 || selected || (!RM && idle > 2.5 && zoomT <= 1.02);
     if(visible && (moving || needs)){ needs = false; requestAnimationFrame(frame); } else running = false;
   }
   function wake(){ if(!running && visible){ running = true; t0 = performance.now(); requestAnimationFrame(frame); } }
@@ -217,7 +286,8 @@ export function mountBody(host, analysis, opts = {}){
   return {
     select, clear(){ select(null); },
     showSide(back){ const want = back ? Math.PI : 0; rotTarget = want + Math.round((rotTarget - want)/(Math.PI*2))*Math.PI*2; idle = -4; wake(); },
+    reset,
     get ready(){ return ready; },
-    _still(a){ rotTarget = rotY = a; idle = -1e9; vel = 0; body.rotation.y = a; body.updateMatrixWorld(); renderer.render(scene, camera); if(ready) placeLabels(); }
+    _still(a){ rotTarget = rotY = a; zoom = zoomT; el = elT; pan.copy(panT); idle = -1e9; vel = 0; body.rotation.y = a; placeCamera(); body.updateMatrixWorld(); renderer.render(scene, camera); if(ready) placeLabels(); }
   };
 }

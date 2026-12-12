@@ -1088,3 +1088,6 @@ a.rank-pill::after{content:"›";margin-left:2px;opacity:.7}
 .body-loading b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--flame-lo),var(--flame-hi));transition:width .2s}
 .body-loading.done{opacity:0}
 .body-credit{font-size:11px;margin:6px 2px 0;opacity:.7}
+.body-reset{position:absolute;left:14px;top:12px;z-index:3;display:none;background:rgba(9,13,30,.75)}
+.body-stage.zoomed .body-reset{display:inline-flex}
+.body-stage.zoomed .body-hint{display:none}
