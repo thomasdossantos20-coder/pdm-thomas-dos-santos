@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Parcours · PDM</title>
+<meta name="theme-color" content="#0C1126">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PDM">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preload" href="assets/fonts/dela-gothic-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css?v=34">
+</head>
+<body>
+<main>
+  <section class="pc-hero reveal" aria-labelledby="pc-ver">
+    <span class="kj" aria-hidden="true">火影への道</span>
+    <div class="who">Parcours vers Hokage</div>
+    <div class="ver" id="pc-ver">Genin</div>
+    <div class="ver-sub" id="pc-ver-sub"></div>
+    <div class="pc-now"><span id="pc-now-txt" class="muted" style="font-weight:700;font-size:14px"></span></div>
+    <div class="pc-bar" id="pc-bar"><div class="fill"></div></div>
+    <div class="pc-kpis" id="pc-kpis"></div>
+    <p class="pc-eta" id="pc-eta"></p>
+  </section>
+
+  <section class="panel pc-chart section" aria-labelledby="h-curve">
+    <h2 id="h-curve" style="margin-bottom:4px">La courbe et les rangs</h2>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">Chaque bande est un rang. Les points sont tes pesées.</p>
+    <div id="pc-chart"></div>
+  </section>
+
+  <section class="section" aria-labelledby="h-road">
+    <h2 id="h-road">La route</h2>
+    <p class="muted" style="margin-top:-6px;font-size:14px">D'où tu viens, jusqu'au sommet. Les jalons sont tirés de tes pesées, tes charges et tes mensurations.</p>
+    <div class="road" id="road"><div class="road-line"><div class="road-fill"></div></div></div>
+  </section>
+</main>
+<script src="assets/app.js?v=34"></script>
+<script src="assets/fx.js?v=34"></script>
+<script src="assets/body.js?v=34"></script>
+<script>
+(async function(){
+  const P = window.PDM, B = window.PDMBody, { $, esc, fmtKg, fmtLoad, fmtDate, todayISO, daysBetween } = P;
+  await P.load(); const D = P.data;
+  const asc = P.weightsAsc(), last = asc[asc.length-1], first = asc[0];
+  const R = B.ranks(D), A = B.analyze(D);
+  if(!last){ $("#road").innerHTML = '<p class="empty">Ajoute une première pesée pour lancer ton parcours.</p>'; return; }
+  const cur = B.rankAt(D, last.kg), hok = R[R.length-1];
+  const MO = { janvier:1, fevrier:2, mars:3, avril:4, mai:5, juin:6, juillet:7, aout:8, septembre:9, octobre:10, novembre:11, decembre:12 };
+  const progDate = p => { const m = B.norm(p.title).match(/(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/); return m ? `${m[2]}-${String(MO[m[1]]).padStart(2,"0")}-01` : null; };
+
+  /* ---------- héros ---------- */
+  $("#pc-ver").textContent = cur.name;
+  $("#pc-ver-sub").textContent = `Rang ${cur.kanji} · ${fmtKg(last.kg)} kg · corps ${B.fmtV(A.global)}`;
+  $("#pc-now-txt").textContent = `Dernière pesée le ${fmtDate(last.date)}`;
+  const span = hok.kg - first.kg, pct = Math.max(0, Math.min(100, (last.kg - first.kg) / span * 100));
+  const bar = $("#pc-bar");
+  bar.insertAdjacentHTML("beforeend", R.map(r => { const x = (r.kg - first.kg) / span * 100;
+    return `<span class="tick${last.kg >= r.kg ? " on" : ""}" style="left:${x}%"><span>${r.kanji}<small>${r.name}</small></span></span>`; }).join(""));
+  requestAnimationFrame(() => requestAnimationFrame(() => bar.querySelector(".fill").style.width = pct + "%"));
+
+  /* tendance : régression linéaire sur les 8 dernières semaines */
+  const recent = asc.filter(w => daysBetween(w.date, last.date) <= 56);
+  let slope = null;
+  if(recent.length >= 3){
+    const xs = recent.map(w => daysBetween(first.date, w.date)), ys = recent.map(w => w.kg);
+    const mx = xs.reduce((a,b)=>a+b,0)/xs.length, my = ys.reduce((a,b)=>a+b,0)/ys.length;
+    const num = xs.reduce((s,x,i)=>s+(x-mx)*(ys[i]-my),0), den = xs.reduce((s,x)=>s+(x-mx)**2,0);
+    slope = den ? num/den : null; // kg / jour
+  }
+  const totalSteps = A.list.reduce((s,o)=>s+o.totalSteps,0);
+  const kgDone = last.kg - first.kg, weeks = Math.round(daysBetween(first.date, last.date)/7);
+  $("#pc-kpis").innerHTML = [
+    [`+${fmtKg(kgDone)} kg`, `depuis le ${fmtDate(first.date)}`],
+    [`${asc.length}`, `pesées en ${weeks} semaines`],
+    [`${fmtKg(Math.max(0, hok.kg - last.kg))} kg`, "avant Hokage"],
+    [`${A.prog ? A.prog.sessions.reduce((s,x)=>s+x.exercises.reduce((t,e)=>t+B.stepsOf(e).steps,0),0) : totalSteps}`, "paliers de charge validés"]
+  ].map(([b,s]) => `<div class="pc-kpi"><b>${b}</b><small>${esc(s)}</small></div>`).join("");
+
+  const etaFor = kg => { if(!slope || slope <= 0 || last.kg >= kg) return null; const d = new Date(last.date); d.setDate(d.getDate() + Math.round((kg - last.kg)/slope)); return d; };
+  const goal = D.profile.goalKg, eGoal = etaFor(goal), eHok = etaFor(hok.kg);
+  const fmtMonth = d => d.toLocaleDateString("fr-FR", { month:"long", year:"numeric" });
+  const perMonth = slope != null ? slope*30.4 : null;
+  $("#pc-eta").innerHTML = slope == null ? `<span class="est">Estimation</span>Pas assez de pesées récentes pour projeter une date. Pèse-toi chaque semaine.`
+    : slope <= 0 ? `<span class="est">Estimation</span>Sur 8 semaines ta courbe est plate ou descend (${fmtKg(perMonth)} kg/mois). À ce rythme, ni 75 ni 80 kg n'arrivent. Le levier, c'est l'assiette.`
+    : `<span class="est">Estimation</span>Rythme des 8 dernières semaines : <b>+${fmtKg(perMonth)} kg/mois</b>. ${eGoal ? `${fmtKg(goal)} kg vers <b>${fmtMonth(eGoal)}</b>` : ""}${eHok ? `, Hokage (${fmtKg(hok.kg)} kg) vers <b>${fmtMonth(eHok)}</b>` : ""}. ${perMonth > 1.2 ? "Rythme rapide : surveille que ce n'est pas surtout du gras." : perMonth < .4 ? "C'est lent : ajoute 200 à 300 kcal par jour." : "Rythme propre pour une prise de masse."}`;
+
+  /* ---------- courbe avec bandes de rang ---------- */
+  (function chart(){
+    const W = 380, H = 250, pl = 30, pr = 6, pt = 6, pb = 22;
+    const t0 = new Date(first.date).getTime(), tEnd = Math.max(new Date(last.date).getTime(), (eHok || new Date(last.date)).getTime() * 0 + new Date(last.date).getTime()) + 20*864e5;
+    const y0 = Math.floor(Math.min(first.kg, ...asc.map(w=>w.kg)) - 1), y1 = hok.kg + 1.6;
+    const X = t => pl + (t - t0) / (tEnd - t0) * (W - pl - pr), Y = kg => pt + (1 - (kg - y0)/(y1 - y0)) * (H - pt - pb);
+    const cols = ["rgba(77,186,116,.10)","rgba(124,155,255,.10)","rgba(255,138,31,.10)","rgba(201,48,42,.14)","rgba(255,178,77,.18)"];
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de poids et rangs">`;
+    R.forEach((r,i) => { const top = i < R.length-1 ? R[i+1].kg : y1, bot = i === 0 ? y0 : r.kg;
+      svg += `<rect x="${pl}" y="${Y(top)}" width="${W-pl-pr}" height="${Y(bot)-Y(top)}" fill="${cols[i]}"/>`;
+      svg += `<text x="${pl+6}" y="${(Y(top)+Y(bot))/2+4}" font-family="Dela Gothic One" font-size="11" fill="rgba(255,236,200,.45)">${r.kanji} ${r.name}</text>`;
+      if(i) svg += `<line x1="${pl}" x2="${W-pr}" y1="${Y(r.kg)}" y2="${Y(r.kg)}" stroke="rgba(255,236,200,.18)" stroke-dasharray="4 5"/><text x="${pl-6}" y="${Y(r.kg)+4}" text-anchor="end" font-size="9.5" fill="#A3ABC6">${fmtKg(r.kg)}</text>`;
+    });
+    const pts = asc.map(w => [X(new Date(w.date).getTime()), Y(w.kg)]);
+    const d = pts.map((p,i) => (i?"L":"M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    svg += `<path d="${d} L ${pts[pts.length-1][0]} ${H-pb} L ${pts[0][0]} ${H-pb} Z" fill="url(#pcg)" opacity=".35"/>`;
+    svg += `<defs><linearGradient id="pcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A1F"/><stop offset="1" stop-color="#FF8A1F" stop-opacity="0"/></linearGradient></defs>`;
+    svg += `<path d="${d}" fill="none" stroke="#FFB24D" stroke-width="2" stroke-linejoin="round" class="pc-line"/>`;
+    pts.forEach((p,i) => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length-1 ? 4 : 1.8}" fill="${i === pts.length-1 ? "#FFF3E0" : "#FFB24D"}"/>`);
+    const months = []; const dm = new Date(first.date); dm.setDate(1);
+    while(dm.getTime() < tEnd){ dm.setMonth(dm.getMonth()+1); if(dm.getTime() < tEnd && dm.getMonth() % 2 === 0) months.push(new Date(dm)); }
+    months.forEach(m => svg += `<text x="${X(m.getTime())}" y="${H-8}" text-anchor="middle" font-size="9.5" fill="#A3ABC6">${m.toLocaleDateString("fr-FR",{month:"short"})}</text>`);
+    $("#pc-chart").innerHTML = svg + "</svg>";
+    const line = $("#pc-chart .pc-line"), L = line.getTotalLength();
+    line.style.strokeDasharray = L; line.style.strokeDashoffset = L;
+    new IntersectionObserver((es, o) => { if(es[0].isIntersecting){ line.style.transition = "stroke-dashoffset 2.2s cubic-bezier(.2,.8,.2,1)"; line.style.strokeDashoffset = 0; o.disconnect(); } }).observe(line);
+  })();
+
+  /* ---------- jalons ---------- */
+  const ev = [];
+  const clip = t => t.length > 110 ? t.slice(0, 106).replace(/\s+\S*$/, "") + "…" : t;
+  for(const p of D.programs || []){ const dt = progDate(p); if(dt) ev.push({ date:dt, ico:"📜", title:`${p.title}`, text:p.subtitle || (p.sessions||[]).map(s=>s.name).join(" · ") }); }
+  ev.push({ date:first.date, ico:"⚖️", title:`Première pesée : ${fmtKg(first.kg)} kg`, text:first.note ? clip(first.note) : "Le point de départ du suivi." });
+  let best = first.kg, lastRecord = first.date;
+  for(let i = 1; i < asc.length; i++){
+    const w = asc[i], gap = daysBetween(asc[i-1].date, w.date);
+    if(gap > 21) ev.push({ date:asc[i-1].date, sort:1, ico:"🌫️", title:`${Math.round(gap/7)} semaines sans pesée`, text:`Du ${fmtDate(asc[i-1].date)} au ${fmtDate(w.date)}. Ce qu'on ne mesure pas glisse.`, warn:true });
+    if(Math.floor(w.kg) > Math.floor(best)) ev.push({ date:w.date, ico:"🔥", title:`Cap des ${Math.floor(w.kg)} kg franchi`, text:`${fmtKg(w.kg)} kg à la pesée.${w.note ? " " + clip(w.note) : ""}` });
+    if(w.kg > best){
+      const plateau = daysBetween(lastRecord, w.date);
+      if(plateau >= 42) ev.push({ date:w.date, sort:-1, ico:"🧱", title:`Fin d'un plateau de ${Math.round(plateau/7)} semaines`, text:`Aucun nouveau record de poids entre le ${fmtDate(lastRecord)} et le ${fmtDate(w.date)}.`, warn:true });
+      best = w.kg; lastRecord = w.date;
+    }
+  }
+  const stall = daysBetween(lastRecord, last.date);
+  /* paliers de charge datés : un jalon par mois */
+  const byMonth = {};
+  for(const s of (A.prog ? A.prog.sessions : [])) for(const e of s.exercises){
+    const ls = (e.loads||[]).filter(l => typeof l.v === "number");
+    ls.forEach((l,i) => { if(!l.date || i === 0 || !(l.v > ls[i-1].v)) return;
+      const k = l.date.slice(0,7); (byMonth[k] = byMonth[k] || { last:l.date, list:{} });
+      if(l.date > byMonth[k].last) byMonth[k].last = l.date;
+      byMonth[k].list[e.name] = l.v; });
+  }
+  for(const [k, m] of Object.entries(byMonth)){
+    const names = Object.entries(m.list), n = names.length;
+    const mo = new Date(k + "-15").toLocaleDateString("fr-FR", { month:"long" });
+    ev.push({ date:m.last, ico:"🏋️", title:`${n} exercice${n>1?"s":""} montés d'un palier en ${mo}`, text:names.map(([a,v]) => `${a} ${fmtLoad(v)} kg`).join(" · ") });
+  }
+  for(const m of D.measurements || []) if(m.date) ev.push({ date:m.date, ico:"📏", title:`${m.name} : ${fmtLoad(m.value)} ${m.unit}`, text:m.note || "", small:true });
+  ev.sort((a,b) => a.date.localeCompare(b.date) || (a.sort||0) - (b.sort||0));
+
+  /* portes de rang : atteintes à la première pesée au-dessus du seuil */
+  const items = [];
+  const gateOf = r => { const hit = asc.find(w => w.kg >= r.kg); return hit ? hit.date : null; };
+  const reached = R.map(r => ({ r, date: r === R[0] ? first.date : gateOf(r) }));
+  let ri = 0;
+  const pushGate = g => items.push({ kind:"gate", ...g });
+  for(const e of ev){
+    while(ri < reached.length && reached[ri].date && reached[ri].date <= e.date && e.date >= first.date){ pushGate(reached[ri]); ri++; }
+    items.push({ kind:"ev", ...e });
+  }
+  while(ri < reached.length && reached[ri].date){ pushGate(reached[ri]); ri++; }
+  items.push({ kind:"here" });
+  for(; ri < reached.length; ri++) items.push({ kind:"gate", r:reached[ri].r, date:null });
+
+  const nextR = R.find(r => r.kg > last.kg);
+  const ninja = `<img src="assets/ninja.svg" alt="">`;
+  const html = items.map(it => {
+    if(it.kind === "here") return `<div class="road-item road-here done" id="here"><span class="ninja">${ninja}</span><div class="road-card"><span class="d">Aujourd'hui · ${fmtDate(todayISO())}</span><b>Tu es ici</b>
+      <p>${fmtKg(last.kg)} kg, rang ${esc(cur.name)}. ${nextR ? `Prochain rang : ${esc(nextR.name)} à ${fmtKg(nextR.kg)} kg, encore ${fmtKg(nextR.kg - last.kg)} kg.` : "Sommet atteint."}${stall > 28 ? ` Dernier record de poids il y a ${Math.round(stall/7)} semaines.` : ""}</p></div></div>`;
+    if(it.kind === "gate"){
+      const r = it.r, done = !!it.date, isHere = r === cur, final = r === hok;
+      const e = !done ? etaFor(r.kg) : null;
+      return `<div class="road-item road-gate${done ? " done" : " todo"}${isHere ? " here" : ""}${final ? " road-final" : ""}"><span class="seal-g">${r.kanji}</span>
+        <div class="road-card"><span class="kg">${fmtKg(r.kg)} kg</span><span class="d">${done ? (r === R[0] ? "Départ · " : "Atteint · ") + fmtDate(it.date) : "À venir"}</span><b>${esc(r.name)}</b>
+        <p>${esc(r.sub)}${!done ? ` · encore ${fmtKg(r.kg - last.kg)} kg${e ? `, vers ${fmtMonth(e)} à ton rythme` : ""}` : ""}</p></div></div>`;
+    }
+    return `<div class="road-item done"><span class="road-dot"></span><div class="road-card"${it.warn ? ' style="border-color:rgba(255,107,94,.45)"' : ""}><span class="ico" aria-hidden="true">${it.ico}</span><span class="d">${fmtDate(it.date)}</span><b${it.small ? ' style="font-size:15px"' : ""}>${esc(it.title)}</b>${it.text ? `<p>${esc(it.text)}</p>` : ""}</div></div>`;
+  }).join("");
+  $("#road").insertAdjacentHTML("beforeend", html);
+
+  /* apparition au scroll + trait de la route qui se remplit jusqu'à « Tu es ici » */
+  const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin:"0px 0px -8% 0px" });
+  document.querySelectorAll(".road-item").forEach(el => io.observe(el));
+  const road = $("#road"), fill = road.querySelector(".road-fill"), here = $("#here");
+  function onScroll(){
+    const r = road.getBoundingClientRect(), max = here.offsetTop + 27;
+    const h = Math.max(0, Math.min(max, innerHeight * .7 - r.top));
+    fill.style.height = h + "px";
+  }
+  addEventListener("scroll", onScroll, { passive:true }); onScroll();
+  const jump = document.createElement("button");
+  jump.className = "btn sm pc-jump"; jump.textContent = "Aujourd'hui ↓";
+  jump.onclick = () => here.scrollIntoView({ behavior:"smooth", block:"center" });
+  document.body.appendChild(jump);
+  new IntersectionObserver(es => jump.classList.toggle("gone", es[0].isIntersecting || es[0].boundingClientRect.top < 0)).observe(here);
+})();
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preload" href="assets/fonts/dela-gothic-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/zen-kaku-gothic-new-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=33">
+<link rel="stylesheet" href="assets/style.css?v=34">
 </head>
 <body>
 <main>
@@ -25,7 +25,7 @@
         <div class="seal stamp" id="seal" aria-hidden="true"></div>
         <div class="big"><span class="n" id="kg-now">—</span><span class="u">kg</span></div>
         <div class="delta-line" id="kg-delta"></div>
-        <div class="rank-line"><span class="rank-pill" id="rank"></span><span id="rank-txt"></span></div>
+        <div class="rank-line"><a class="rank-pill" id="rank" href="parcours.html"></a><span id="rank-txt"></span></div>
         <div class="rope" role="progressbar" aria-label="Progression vers l'objectif" aria-valuemin="0" aria-valuemax="100" id="gauge">
           <div class="rope-track"></div><div class="rope-fill"></div><span class="rope-kunai"></span>
         </div>
@@ -49,6 +49,25 @@
     </section>
   </div>
 
+  <section class="section" aria-labelledby="h-body">
+    <div class="body-head"><h2 id="h-body">Ton corps</h2><span class="body-ver" id="body-ver"></span></div>
+    <p class="muted body-sub">Chaque palier de charge validé sur un exercice = +0.1 sur les muscles qu'il travaille. 10 paliers = V2.0. Touche un muscle.</p>
+    <div class="body-grid">
+      <div>
+        <div class="body-stage" id="body-stage">
+          <div class="body-labels"></div>
+          <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+          <span class="body-hint">Glisse pour tourner</span>
+          <span class="body-legend">V1.0 <i></i> V2.0</span>
+          <div class="seg body-ctrl" role="group" aria-label="Vue"><button data-side="f" aria-pressed="true">Face</button><button data-side="b" aria-pressed="false">Dos</button></div>
+        </div>
+        <div class="muscle-chips" id="muscle-chips" role="group" aria-label="Choisir un muscle"></div>
+      </div>
+      <div class="panel body-card" id="body-card" aria-live="polite"></div>
+    </div>
+    <a class="panel tight parcours-cta" href="parcours.html"><span><b>Ton parcours vers Hokage</b><small id="pc-cta-sub">D'où tu viens, où tu en es, ce qu'il reste</small></span><span class="pk" aria-hidden="true">火影</span></a>
+  </section>
+
   <section class="section" aria-labelledby="h-stats">
     <h2 id="h-stats">Où tu en es</h2>
     <div class="grid grid-2">
@@ -65,9 +84,11 @@
 </main>
 
 <script src="assets/chart.umd.min.js"></script>
-<script src="assets/app.js?v=33"></script>
-<script src="assets/fx.js?v=33"></script>
-<script src="assets/charts.js?v=33"></script>
+<script src="assets/app.js?v=34"></script>
+<script src="assets/fx.js?v=34"></script>
+<script src="assets/charts.js?v=34"></script>
+<script src="assets/body.js?v=34"></script>
+<script type="module" src="assets/home-body.js?v=34"></script>
 <script>
 (async function(){
   const P = window.PDM, { $, esc, fmtKg, fmtDelta, fmtDate, todayISO, num, daysBetween } = P;
@@ -100,7 +121,7 @@
     $("#kg-delta").innerHTML = d == null ? "" : `<span class="${d>0?"up":d<0?"down":""}">${fmtDelta(d)} kg</span> depuis la pesée précédente`;
 
     const pct = last && firstW ? Math.max(0, Math.min(100, (last.kg - firstW.kg) / (goal - firstW.kg) * 100)) : 0;
-    const R = pct >= 100 ? ["上忍","Objectif atteint"] : pct >= 67 ? ["上忍","Rang Jônin"] : pct >= 34 ? ["中忍","Rang Chûnin"] : ["下忍","Rang Genin"];
+    const R = pct >= 100 ? ["三忍","Rang Sannin"] : pct >= 67 ? ["上忍","Rang Jônin"] : pct >= 34 ? ["中忍","Rang Chûnin"] : ["下忍","Rang Genin"];
     $("#seal").textContent = R[0];
     $("#rank").textContent = R[1];
     $("#rank-txt").textContent = `${Math.round(pct)} % du chemin vers ${fmtKg(goal)} kg`;
@@ -140,6 +161,7 @@
         <span class="letter">${esc(s.key.length <= 2 ? s.key : s.key[0])}</span><b>${esc(s.name)}</b>
         <span>${s.exercises.map(e => esc(e.name)).join(", ")}</span></a>`).join("");
     first = false;
+    window.PDM_READY = true; window.dispatchEvent(new Event("pdm:ready"));
   }
 
   $("#quote").textContent = QUOTES[Math.floor(Date.now()/864e5) % QUOTES.length];
