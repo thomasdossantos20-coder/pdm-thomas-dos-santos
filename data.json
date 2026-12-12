@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-08T14:21:00.008Z",
+ "updatedAt": "2026-12-12T12:31:35.484Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2971,7 +2971,7 @@
    "m": "pdj",
    "rec": [
     {
-     "n": "Whey isolate",
+     "n": "Whey chocolat",
      "g": 30,
      "k": 367,
      "p": 90,
@@ -2979,12 +2979,12 @@
      "l": 1
     },
     {
-     "n": "Flocons d'avoine",
+     "n": "Farine d'avoine",
      "g": 50,
-     "k": 370,
-     "p": 13,
-     "c": 60,
-     "l": 7
+     "k": 364,
+     "p": 10,
+     "c": 70,
+     "l": 3.1
     },
     {
      "n": "Banane",
@@ -3011,14 +3011,6 @@
      "l": 50
     },
     {
-     "n": "Amandes (écrasées)",
-     "g": 30,
-     "k": 585,
-     "p": 21,
-     "c": 10,
-     "l": 50
-    },
-    {
      "n": "Huile de colza",
      "g": 10,
      "k": 900,
@@ -3027,16 +3019,57 @@
      "l": 100
     },
     {
-     "n": "Lait d'amande sans sucre",
-     "g": 250,
-     "k": 18,
-     "p": 0.4,
-     "c": 0.4,
-     "l": 1.4,
+     "n": "Lait de soja protéiné Bjorg",
+     "g": 350,
+     "k": 58,
+     "p": 5.2,
+     "c": 2.7,
+     "l": 2.6,
      "u": "ml"
+    }
+   ]
+  },
+  {
+   "id": "h-pdj-lion",
+   "n": "Petit-déj Lion",
+   "m": "pdj",
+   "rec": [
+    {
+     "n": "Céréales Lion protéines",
+     "g": 50,
+     "k": 405,
+     "p": 15,
+     "c": 67.6,
+     "l": 6.9
+    },
+    {
+     "n": "Lait demi-écrémé",
+     "g": 20,
+     "k": 46,
+     "p": 3.3,
+     "c": 4.8,
+     "l": 1.6,
+     "u": "ml"
+    },
+    {
+     "n": "Pain de mie complet Harrys",
+     "g": 42.9,
+     "k": 280,
+     "p": 7.7,
+     "c": 43,
+     "l": 6.8
+    },
+    {
+     "n": "Miel",
+     "g": 10,
+     "k": 300,
+     "p": 0.3,
+     "c": 80,
+     "l": 0
     }
    ]
   }
  ],
- "habitsInit": 1
+ "habitsInit": 1,
+ "habitsV": 2
 }
