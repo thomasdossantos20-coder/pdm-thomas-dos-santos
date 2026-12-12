@@ -1,14 +1,14 @@
 /* PDM — accueil : section « Ton corps » (3D + fiche muscle) */
-import { mountBody } from "./body3d.js?v=36";
+import { mountBody } from "./body3d.js?v=37";
 
 const P = window.PDM, B = window.PDMBody, { $, esc, fmtLoad } = P;
 let started = false;
 
 function colorOf(o){
-  if(!o.trained) return "#2A3150";
+  if(!o.trained) return "#2E2A30";
   const t = Math.max(0, Math.min(1, o.version - 1));
   const mix = (a, b, k) => a.map((x,i) => Math.round(x + (b[i]-x)*k));
-  const c = t < .5 ? mix([59,74,122],[201,48,42],t*2) : mix([201,48,42],[255,178,77],(t-.5)*2);
+  const c = t < .5 ? mix([74,53,51],[142,38,32],t*2) : mix([142,38,32],[255,116,36],(t-.5)*2);
   return `rgb(${c.join(",")})`;
 }
 const VOL = { none:["Pas travaillé","low"], low:["Volume léger","low"], ok:["Volume correct","ok"], high:["Gros volume","high"] };

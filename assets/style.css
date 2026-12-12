@@ -973,7 +973,7 @@ html.ad-lock .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 14px)}
 .hud-tag.hidden{opacity:0}
 .body-ctrl{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2}
 .body-legend{position:absolute;right:16px;top:16px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:900;color:var(--muted);letter-spacing:.06em;z-index:2}
-.body-legend i{display:block;width:64px;height:6px;border-radius:3px;background:linear-gradient(90deg,#3B4A7A,#C9302A,#FFB24D)}
+.body-legend i{display:block;width:64px;height:6px;border-radius:3px;background:linear-gradient(90deg,#4A3533,#8E2620,#FF7424)}
 .body-hint{position:absolute;left:16px;top:16px;font-size:11px;font-weight:900;letter-spacing:.08em;color:rgba(233,236,246,.6);text-transform:uppercase;z-index:2}
 .no-gl .body-stage{display:none}
 .muscle-chips{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -1083,3 +1083,8 @@ a.rank-pill::after{content:"›";margin-left:2px;opacity:.7}
 .pc-jump.gone{opacity:0;transform:translateY(12px);pointer-events:none}
 @media (min-width:761px){.pc-jump{bottom:24px}}
 .pc-hero .ver-sub{font-size:14px;font-weight:700;color:var(--muted);margin-top:6px}
+.body-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;gap:10px;justify-items:center;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);transition:opacity .4s;z-index:2}
+.body-loading i{display:block;width:140px;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.body-loading b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--flame-lo),var(--flame-hi));transition:width .2s}
+.body-loading.done{opacity:0}
+.body-credit{font-size:11px;margin:6px 2px 0;opacity:.7}
