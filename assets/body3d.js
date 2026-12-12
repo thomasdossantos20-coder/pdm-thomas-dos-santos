@@ -1,12 +1,14 @@
-/* PDM — corps 3D anatomique (modèle Z-Anatomy préparé dans Blender, chargé en glTF) */
+/* PDM — corps 3D anatomique (modèle Z-Anatomy préparé dans Blender, chargé en glTF)
+   Rendu « scanner » : muscles en rayons X (shader fresnel + lignes de niveau + balayage),
+   squelette visible au travers, apparition pixelisée, sol brillant avec reflet, muscle choisi en plein. */
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "./vendor/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "./vendor/environments/RoomEnvironment.js";
 
-const MODEL = "assets/models/corps.glb?v=38";
+const MODEL = "assets/models/corps.glb?v=39";
 /* rouge musculaire : terne quand le muscle n'a pas progressé, vif et chaud quand il monte */
-const LOW = new THREE.Color("#4A3533"), MID = new THREE.Color("#8E2620"), HIGH = new THREE.Color("#FF7424"), OFF = new THREE.Color("#2E2A30");
+const LOW = new THREE.Color("#7F93BE"), MID = new THREE.Color("#E9EEF8"), HIGH = new THREE.Color("#FF7A2A"), OFF = new THREE.Color("#4A5068");
 function levelColor(o){
   if(!o.trained) return OFF.clone();
   const t = Math.max(0, Math.min(1, o.version - 1));
@@ -30,39 +32,86 @@ export function mountBody(host, analysis, opts = {}){
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-  scene.environmentIntensity = .55;
+  scene.environmentIntensity = .7;
   const camera = new THREE.PerspectiveCamera(26, 1, .05, 50);
   const target = new THREE.Vector3(0, .9, 0);
 
-  const key = new THREE.DirectionalLight(0xFFE6CC, 2.4); key.position.set(1.4, 2.6, 2.6); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xA9B8FF, .6); fill.position.set(-2, 1.2, 1.6); scene.add(fill);
-  const rim = new THREE.DirectionalLight(0x8FB0FF, 2.4); rim.position.set(-1.6, 2, -2.6); scene.add(rim);
-  const rim2 = new THREE.DirectionalLight(0xFF8A1F, 1.6); rim2.position.set(2, .8, -2.2); scene.add(rim2);
+  const key = new THREE.DirectionalLight(0xFFFFFF, 2.6); key.position.set(1.2, 2.4, 2.8); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xFFE0C0, 2.2); rim.position.set(-1.6, 2, -2.6); scene.add(rim);
 
-  /* sol façon scanner */
-  const fc = document.createElement("canvas"); fc.width = fc.height = 512;
+  /* ---------- shaders ---------- */
+  const U = { uTime:{ value:0 }, uReveal:{ value:-.2 }, uScan:{ value:-1 } };
+  const XRAY_V = `
+    varying vec3 vW; varying vec3 vN; varying vec3 vV;
+    void main(){
+      vec4 w = modelMatrix * vec4(position, 1.);
+      vW = w.xyz;
+      vN = normalize(mat3(modelMatrix) * normal);
+      vV = normalize(cameraPosition - w.xyz);
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`;
+  const XRAY_F = `
+    uniform vec3 uColor; uniform float uTime, uReveal, uScan, uDim, uMirror, uLines, uPower, uBase;
+    varying vec3 vW; varying vec3 vN; varying vec3 vV;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    void main(){
+      float y = uMirror > .5 ? -vW.y : vW.y;
+      float edge = uReveal - y;
+      if(edge < 0.) discard;
+      float cellH = hash(floor(gl_FragCoord.xy / 7.) + floor(uTime * 14.));
+      if(edge < .14 && cellH > edge / .14) discard;                    /* front d'apparition pixelisé */
+      vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
+      float f = pow(1. - abs(dot(n, normalize(vV))), uPower);           /* fresnel : bords lumineux */
+      float lines = smoothstep(.86, 1., fract(y * 70.)) * uLines;       /* lignes de niveau */
+      float scan = exp(-pow((y - uScan) * 16., 2.));                    /* balayage */
+      float front = smoothstep(.03, 0., edge);
+      vec3 col = uColor * (uBase + f * 1.25) + vec3(1.) * f * .35 + uColor * lines * .5
+               + vec3(1., .62, .3) * scan * .8 + vec3(1.) * front * 1.5;
+      float a = clamp(uBase * .6 + f * .85 + lines * .25 + scan * .35 + front, 0., 1.) * uDim;
+      if(uMirror > .5) a *= .22 * smoothstep(-.9, 0., vW.y);            /* reflet qui s'efface */
+      gl_FragColor = vec4(col, a);
+    }`;
+  function xray(color, o = {}){
+    return new THREE.ShaderMaterial({
+      uniforms:{ ...U, uColor:{ value:new THREE.Color(color) }, uDim:{ value:1 }, uMirror:{ value:o.mirror ? 1 : 0 },
+        uLines:{ value:o.lines ?? .5 }, uPower:{ value:o.power ?? 2.2 }, uBase:{ value:o.base ?? .05 } },
+      vertexShader:XRAY_V, fragmentShader:XRAY_F,
+      transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide
+    });
+  }
+
+  /* ---------- sol blanc brillant, comme sous un scanner ---------- */
+  const fc = document.createElement("canvas"); fc.width = fc.height = 1024;
   const fx = fc.getContext("2d");
-  const grd = fx.createRadialGradient(256,256,0,256,256,256);
-  grd.addColorStop(0, "rgba(255,178,77,.5)"); grd.addColorStop(.25, "rgba(255,138,31,.14)"); grd.addColorStop(1, "rgba(255,138,31,0)");
-  fx.fillStyle = grd; fx.fillRect(0,0,512,512);
-  fx.strokeStyle = "rgba(255,210,160,.28)"; fx.lineWidth = 2;
-  [70,130,190,240].forEach((r,i) => { fx.setLineDash(i % 2 ? [6,10] : []); fx.beginPath(); fx.arc(256,256,r,0,Math.PI*2); fx.stroke(); });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(fc), transparent:true, depthWrite:false }));
-  floor.rotation.x = -Math.PI/2; floor.position.y = .003; scene.add(floor);
+  let grd = fx.createRadialGradient(512,512,0,512,512,512);
+  grd.addColorStop(0, "rgba(236,238,242,1)"); grd.addColorStop(.35, "rgba(205,208,215,.95)"); grd.addColorStop(.7, "rgba(120,124,132,.45)"); grd.addColorStop(1, "rgba(0,0,0,0)");
+  fx.fillStyle = grd; fx.fillRect(0,0,1024,1024);
+  fx.strokeStyle = "rgba(40,44,52,.22)"; fx.lineWidth = 1.5;
+  for(let i = 64; i < 1024; i += 64){ fx.beginPath(); fx.moveTo(i,0); fx.lineTo(i,1024); fx.moveTo(0,i); fx.lineTo(1024,i); fx.stroke(); }
+  fx.strokeStyle = "rgba(255,90,40,.55)"; fx.lineWidth = 3; fx.setLineDash([14,10]);
+  fx.beginPath(); fx.arc(512,512,150,0,Math.PI*2); fx.stroke();
+  const floorMat = new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(fc), transparent:true, depthWrite:false });
+  floorMat.map.colorSpace = THREE.SRGBColorSpace;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), floorMat);
+  floor.rotation.x = -Math.PI/2; floor.position.y = 0; floor.renderOrder = 0; scene.add(floor);
 
   const body = new THREE.Group(); scene.add(body);
-  const mats = {}, anchors = {};
+  const mirror = new THREE.Group(); mirror.scale.y = -1; scene.add(mirror);
+  const mats = {}, solids = {}, anchors = {};
   for(const o of analysis.list){
     const col = levelColor(o);
-    mats[o.id] = new THREE.MeshPhysicalMaterial({ color:col, roughness:.42, metalness:0, clearcoat:.35, clearcoatRoughness:.5, sheen:.4, sheenColor:new THREE.Color("#FFB08A"), emissive:col.clone().multiplyScalar(.06) });
+    mats[o.id] = xray(col, { base:.13, power:1.8, lines:.6 });
+    solids[o.id] = new THREE.MeshPhysicalMaterial({ color:"#FF6A1F", roughness:.38, clearcoat:.5, clearcoatRoughness:.4, emissive:new THREE.Color("#FF4A10"), emissiveIntensity:.35 });
   }
-  const otherMat = new THREE.MeshPhysicalMaterial({ color:"#3A2426", roughness:.5, clearcoat:.2, clearcoatRoughness:.6 });
-  const boneMat = new THREE.MeshStandardMaterial({ color:"#D8CDB8", roughness:.7 });
+  const otherMat = xray("#9AA2B8", { lines:.35, base:.07, power:1.9 });
+  const boneMat = xray("#DDE3F5", { power:2.6, base:.015, lines:0 });
+  const mirrorMat = xray("#C9CFDD", { mirror:true, lines:0 });
+  const meshesById = {};
 
   /* repère d'étiquette : centre du côté droit, poussé vers la surface visible */
   function anchorOf(geo, back){
@@ -77,10 +126,11 @@ export function mountBody(host, analysis, opts = {}){
     return c;
   }
 
+  /* étiquettes HUD : point rouge sur le muscle, texte dans une colonne au bord, trait coudé entre les deux */
   function setLabels(ids){
-    labelsEl.innerHTML = ids.filter(id => id && anchors[id]).map(id => {
+    labelsEl.innerHTML = `<svg class="hud-lines"></svg>` + ids.filter(id => id && anchors[id]).map(id => {
       const o = analysis.muscles[id];
-      return `<div class="hud-tag" data-id="${id}"><i></i><span><b>${o.name.toUpperCase()}</b> ${o.trained ? "V" + o.version.toFixed(1) : "—"}${o.delta > 0 ? ` <em>▲${o.delta.toFixed(1)}</em>` : ""}</span></div>`;
+      return `<i class="hud-dot" data-id="${id}"></i><div class="hud-label" data-id="${id}">${o.name.toUpperCase()} <b>${o.trained ? "V" + o.version.toFixed(1) : "—"}</b>${o.delta > 0 ? ` <em>▲${o.delta.toFixed(1)}</em>` : ""}</div>`;
     }).join("");
   }
 
@@ -155,20 +205,18 @@ export function mountBody(host, analysis, opts = {}){
   canvas.addEventListener("gesturestart", e => e.preventDefault());
 
   function paint(){
-    for(const [k, m] of Object.entries(mats)){
-      const col = levelColor(analysis.muscles[k]), on = !selected || k === selected;
-      m.color.copy(on ? col : col.clone().lerp(new THREE.Color("#120E12"), .9)); m.sheen = on ? .4 : 0; m.clearcoat = on ? .35 : .05;
-      m.emissive.copy(col).multiplyScalar(k === selected ? .45 : on ? .06 : 0);
+    for(const [id, list] of Object.entries(meshesById)){
+      const on = !selected || id === selected;
+      for(const m of list){
+        if(id === selected){ m.material = solids[id]; m.renderOrder = 1; }
+        else { m.material = mats[id]; m.renderOrder = 3; if(mats[id].uniforms) mats[id].uniforms.uDim.value = on ? 1 : .45; }
+      }
     }
-    otherMat.color.set(selected ? "#1E1517" : "#3A2426");
-    boneMat.color.set(selected ? "#6E675C" : "#D8CDB8");
+    otherMat.uniforms.uDim.value = selected ? .45 : 1;
+    boneMat.uniforms.uDim.value = selected ? .6 : 1;
   }
-  function defaultLabels(){
-    const tr = analysis.list.filter(o => o.trained && anchors[o.id]);
-    const best = [...tr].sort((a,b) => b.version - a.version)[0];
-    const weak = best && tr.filter(o => o.id !== best.id && o.side === best.side && Math.abs(anchors[o.id].y - anchors[best.id].y) > .25).sort((a,b) => a.version - b.version)[0];
-    return [best && best.id, weak && weak.id];
-  }
+  const FRONT = ["epaules","pecs","avantbras","quadriceps"], BACK = ["trapezes","dorsaux","ischios","mollets"];
+  function defaultLabels(){ return (Math.cos(rotY) < 0 ? BACK : FRONT).filter(id => anchors[id]); }
   function focus(id){
     const a = anchors[id]; if(!a) return;
     zoomT = 2.2; elT = .05;
@@ -189,7 +237,7 @@ export function mountBody(host, analysis, opts = {}){
   }
 
   /* ---------- boucle ---------- */
-  let running = false, visible = true, t0 = performance.now(), baseDist = 4;
+  let running = false, visible = true, t0 = performance.now(), baseDist = 4, revealing = false, scanT = 0;
   const look = new THREE.Vector3();
   function placeCamera(){
     const d = baseDist / zoom;
@@ -210,23 +258,40 @@ export function mountBody(host, analysis, opts = {}){
   let lastBack = null;
   function placeLabels(){
     const w = host.clientWidth, h = host.clientHeight, back = Math.cos(rotY) < 0;
-    if(back !== lastBack){ lastBack = back; host.querySelectorAll(".body-ctrl button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.side === "b") === back))); }
-    const placed = [];
-    for(const el of labelsEl.children){
-      const id = el.dataset.id, a = anchors[id]; if(!a) continue;
+    if(back !== lastBack){ lastBack = back; host.querySelectorAll(".body-ctrl button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.side === "b") === back))); if(!selected) setLabels(defaultLabels()); }
+    const svg = labelsEl.querySelector(".hud-lines"); if(!svg) return;
+    const items = [];
+    let idx = 0;
+    for(const dot of labelsEl.querySelectorAll(".hud-dot")){
+      const id = dot.dataset.id, a = anchors[id];
+      tmp.copy(a); if(!selected && idx++ % 2 === 1) tmp.x = -tmp.x;   /* alternance gauche / droite */
+      tmp.applyMatrix4(body.matrixWorld).project(camera);
+      const x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * h;
       const facing = (analysis.muscles[id].side === "b") === back;
-      tmp.copy(a).applyMatrix4(body.matrixWorld).project(camera);
-      let x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * h;
-      const right = x > w/2;
-      for(const py of placed) if(Math.abs(py - y) < 26) y = py + (y >= py ? 26 : -26);
-      placed.push(y);
-      const sw = (el.querySelector("span")?.offsetWidth || 0) + 34;
-      if(right && x + sw > w - 12) x = w - 12 - sw;
-      if(!right && x - sw < 12) x = 12 + sw;
-      el.style.transform = `translate(${x}px, ${y}px)`;
-      el.classList.toggle("left", !right);
-      el.classList.toggle("hidden", !facing || Math.abs(tmp.x) > .98 || Math.abs(tmp.y) > .98);
+      const vis = facing && Math.abs(tmp.x) < .98 && Math.abs(tmp.y) < .98;
+      items.push({ id, dot, lab:labelsEl.querySelector(`.hud-label[data-id="${id}"]`), x, y, vis, right:x > w/2 });
     }
+    /* dans chaque colonne, les étiquettes ne se chevauchent pas */
+    for(const side of [true, false]){
+      const col = items.filter(i => i.right === side).sort((a,b) => a.y - b.y);
+      let last = -1e9;
+      for(const i of col){ i.ly = Math.max(i.y - 34, last + 30, 30); last = i.ly; }
+    }
+    let path = "";
+    for(const i of items){
+      i.dot.style.transform = `translate(${i.x}px, ${i.y}px)`;
+      i.dot.classList.toggle("hidden", !i.vis); i.lab.classList.toggle("hidden", !i.vis);
+      i.lab.classList.toggle("left", !i.right); i.lab.classList.toggle("on-floor", i.ly > h * .8);
+      i.lab.style.top = i.ly + "px";
+      const lw = i.lab.offsetWidth, ex = i.right ? w - 12 - lw : 12 + lw;
+      if(i.right){ i.lab.style.left = "auto"; i.lab.style.right = "12px"; } else { i.lab.style.right = "auto"; i.lab.style.left = "12px"; }
+      if(i.vis){
+        const kx = i.right ? Math.min(ex - 6, i.x + 26) : Math.max(ex + 6, i.x - 26);
+        path += `<polyline points="${i.x},${i.y} ${kx},${i.ly + 22} ${ex},${i.ly + 22}" class="${i.ly > h*.8 ? "dark" : ""}"/>`;
+      }
+    }
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML = path;
   }
   function frame(now){
     const dt = Math.min(.05, (now - t0) / 1000); t0 = now; idle += dt;
@@ -238,12 +303,15 @@ export function mountBody(host, analysis, opts = {}){
     const k = Math.min(1, dt * 7);
     rotY += (rotTarget - rotY) * k; zoom += (zoomT - zoom) * k; el += (elT - el) * k; pan.lerp(panT, k);
     placeCamera();
-    body.rotation.y = rotY;
-    if(selected){ pulse += dt; const col = levelColor(analysis.muscles[selected]); mats[selected].emissive.copy(col).multiplyScalar(.3 + Math.sin(pulse*4)*.18); }
-    body.updateMatrixWorld();
+    body.rotation.y = rotY; mirror.rotation.y = rotY;
+    U.uTime.value = now / 1000;
+    if(revealing){ U.uReveal.value = Math.min(2.1, U.uReveal.value + dt * (RM ? 9 : .9)); if(U.uReveal.value >= 2.1) revealing = false; }
+    if(!RM){ scanT += dt; U.uScan.value = -.3 + ((scanT * .45) % 2.6); } else U.uScan.value = -1;
+    if(selected){ pulse += dt; solids[selected].emissiveIntensity = .3 + Math.sin(pulse * 4) * .18; }
+    body.updateMatrixWorld(); mirror.updateMatrixWorld();
     renderer.render(scene, camera);
     if(ready) placeLabels();
-    const moving = dragging || Math.abs(rotTarget - rotY) > .0008 || Math.abs(zoomT - zoom) > .002 || Math.abs(elT - el) > .001 || pan.distanceTo(panT) > .0005 || Math.abs(vel) > .0005 || selected || (!RM && idle > 2.5 && zoomT <= 1.02);
+    const moving = revealing || (!RM && ready) || dragging || Math.abs(rotTarget - rotY) > .0008 || Math.abs(zoomT - zoom) > .002 || Math.abs(elT - el) > .001 || pan.distanceTo(panT) > .0005 || Math.abs(vel) > .0005 || selected || (!RM && idle > 2.5 && zoomT <= 1.02);
     if(visible && (moving || needs)){ needs = false; requestAnimationFrame(frame); } else running = false;
   }
   function wake(){ if(!running && visible){ running = true; t0 = performance.now(); requestAnimationFrame(frame); } }
@@ -273,13 +341,15 @@ export function mountBody(host, analysis, opts = {}){
       o.geometry = g;
       o.position.set(0,0,0); o.rotation.set(0,0,0); o.scale.set(1,1,1);
       const id = o.name.replace(/_\d+$/, "");
-      if(id === "squelette") o.material = boneMat;
-      else if(mats[id]){ o.material = mats[id]; o.userData.id = id; anchors[id] = anchorOf(o.geometry, analysis.muscles[id].side === "b"); }
-      else o.material = otherMat;
+      if(id === "squelette"){ o.material = boneMat; o.renderOrder = 2; }
+      else if(mats[id]){ o.material = mats[id]; o.renderOrder = 3; o.userData.id = id; anchors[id] = anchorOf(o.geometry, analysis.muscles[id].side === "b"); (meshesById[id] = meshesById[id] || []).push(o); }
+      else { o.material = otherMat; o.renderOrder = 3; }
       body.add(o);
+      if(id !== "squelette"){ const r = new THREE.Mesh(o.geometry, mirrorMat); r.renderOrder = 1; mirror.add(r); }
     }
-    ready = true; loadEl.classList.add("done"); setTimeout(() => loadEl.remove(), 500);
-    select(null);
+    ready = true; revealing = true; U.uReveal.value = -.2;
+    loadEl.classList.add("done"); setTimeout(() => loadEl.remove(), 500);
+    select(null); wake();
   }, ev => { if(ev.total) loadEl.querySelector("b").style.width = Math.round(ev.loaded / ev.total * 100) + "%"; },
   err => { console.error(err); loadEl.querySelector("span").textContent = "Impossible de charger le corps"; });
 
@@ -288,6 +358,7 @@ export function mountBody(host, analysis, opts = {}){
     showSide(back){ const want = back ? Math.PI : 0; rotTarget = want + Math.round((rotTarget - want)/(Math.PI*2))*Math.PI*2; idle = -4; wake(); },
     reset,
     get ready(){ return ready; },
-    _still(a){ rotTarget = rotY = a; zoom = zoomT; el = elT; pan.copy(panT); idle = -1e9; vel = 0; body.rotation.y = a; placeCamera(); body.updateMatrixWorld(); renderer.render(scene, camera); if(ready) placeLabels(); }
+    _anchors: anchors,
+    _still(a, scan){ revealing = false; U.uReveal.value = 2.1; U.uScan.value = scan ?? -1; rotTarget = rotY = a; zoom = zoomT; el = elT; pan.copy(panT); idle = -1e9; vel = 0; body.rotation.y = a; mirror.rotation.y = a; placeCamera(); body.updateMatrixWorld(); mirror.updateMatrixWorld(); renderer.render(scene, camera); if(ready) placeLabels(); }
   };
 }
