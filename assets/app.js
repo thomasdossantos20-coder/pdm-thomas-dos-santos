@@ -116,7 +116,9 @@ async function load(){
     const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
     remote = await r.json();
   }
-  if(local && dirty && (!remote || (local.updatedAt || "") >= (remote.updatedAt || ""))){
+  /* sans clé, cet appareil ne peut rien envoyer : sa copie locale n'est jamais la référence, les données en ligne gagnent */
+  if(remote && !getCfg().token){ DATA = remote; persistLocal(false); localStorage.removeItem(DIRTY_KEY); }
+  else if(local && dirty && (!remote || (local.updatedAt || "") >= (remote.updatedAt || ""))){
     DATA = local; schedulePush(0);
   } else if(remote && (!local || (remote.updatedAt || "") >= (local.updatedAt || "") || !dirty)){
     DATA = remote; persistLocal(false);
@@ -551,7 +553,7 @@ function md(t){
 window.PDM = { $, $$, esc, uid, num, fmtKg, fmtLoad, fmtDelta, fmtDate, fmtDateShort, todayISO, daysBetween, toast,
   getCfg, setCfg, load, save, pushRemote, fetchRemote, weightsAsc, withDeltas, rollingAvg, renderProgram, leaves,
   get data(){ return DATA; }, set data(v){ DATA = v; },
-  resetRemoteSha(){ remoteSha = null; }, setSync, gemini, gemCfg, gemStatus, gemLog, gemShort: shortName, md, lastLoad, version: 35 };
+  resetRemoteSha(){ remoteSha = null; }, setSync, gemini, gemCfg, gemStatus, gemLog, gemShort: shortName, md, lastLoad, version: 36 };
 
 renderShell();
 })();

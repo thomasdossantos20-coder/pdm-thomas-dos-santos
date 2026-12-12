@@ -1,5 +1,5 @@
 /* PDM — accueil : section « Ton corps » (3D + fiche muscle) */
-import { mountBody } from "./body3d.js?v=35";
+import { mountBody } from "./body3d.js?v=36";
 
 const P = window.PDM, B = window.PDMBody, { $, esc, fmtLoad } = P;
 let started = false;
