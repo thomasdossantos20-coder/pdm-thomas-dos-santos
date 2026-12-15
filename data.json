@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-15T09:22:45.593Z",
+ "updatedAt": "2026-12-15T09:22:51.827Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2856,19 +2856,6 @@
     "m": "pdj",
     "src": "hab",
     "det": "céréales 50 · lait 20 · pain 42,9 · miel 10"
-   },
-   {
-    "id": "mmxohtxp4q5wd",
-    "n": "Shaker",
-    "g": 100,
-    "por": true,
-    "k": 759.9,
-    "p": 48.7,
-    "c": 79.5,
-    "l": 27.4,
-    "m": "pdj",
-    "src": "hab",
-    "det": "whey 30 · farine 50 · banane 110 · miel 15 · beurre 20 · huile 10 · lait 200"
    }
   ]
  },
