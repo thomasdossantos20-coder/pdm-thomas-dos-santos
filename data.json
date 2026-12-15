@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-13T09:38:17.859Z",
+ "updatedAt": "2026-12-15T09:21:50.995Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2841,6 +2841,21 @@
     "sv": 330,
     "svn": "portion",
     "u": "ml"
+   }
+  ],
+  "2026-12-15": [
+   {
+    "id": "mmxohsrkgtvn8",
+    "n": "Petit-déj Lion",
+    "g": 100,
+    "por": true,
+    "k": 361.8,
+    "p": 11.5,
+    "c": 61.2,
+    "l": 6.7,
+    "m": "pdj",
+    "src": "hab",
+    "det": "céréales 50 · lait 20 · pain 42,9 · miel 10"
    }
   ]
  },
