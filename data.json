@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-15T19:17:22.632Z",
+ "updatedAt": "2026-12-15T19:17:37.327Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2881,6 +2881,17 @@
     "m": "din",
     "src": "off",
     "code": "3261055932174"
+   },
+   {
+    "id": "mmxp32xm7wt0e",
+    "n": "Riz basmati cuit",
+    "g": 200,
+    "k": 130,
+    "p": 2.7,
+    "c": 28,
+    "l": 0.3,
+    "m": "din",
+    "src": "photo"
    }
   ]
  },
