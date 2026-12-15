@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-15T09:22:58.388Z",
+ "updatedAt": "2026-12-15T19:17:22.632Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2869,10 +2869,31 @@
     "m": "pdj",
     "src": "hab",
     "det": "whey 30 · banane 110 · miel 15 · beurre 20 · huile 10 · lait 200"
+   },
+   {
+    "id": "mmxp32ma04mkt",
+    "n": "Le Cassoulet Mitonné · William Saurin",
+    "g": 700,
+    "k": 115,
+    "p": 7.3,
+    "c": 8.9,
+    "l": 4.7,
+    "m": "din",
+    "src": "off",
+    "code": "3261055932174"
    }
   ]
  },
  "customFoods": [
+  {
+   "n": "Le Cassoulet Mitonné · William Saurin",
+   "k": 115,
+   "p": 7.3,
+   "c": 8.9,
+   "l": 4.7,
+   "code": "3261055932174",
+   "serving": 700
+  },
   {
    "n": "Coca-Cola",
    "k": 42,
