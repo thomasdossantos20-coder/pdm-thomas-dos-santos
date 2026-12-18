@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-15T19:17:37.327Z",
+ "updatedAt": "2026-12-18T10:42:10.576Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2892,6 +2892,21 @@
     "l": 0.3,
     "m": "din",
     "src": "photo"
+   }
+  ],
+  "2026-12-18": [
+   {
+    "id": "mmxsuzmdrbye4",
+    "n": "Shaker",
+    "g": 100,
+    "por": true,
+    "k": 577.9,
+    "p": 43.7,
+    "c": 44.5,
+    "l": 25.8,
+    "m": "pdj",
+    "src": "hab",
+    "det": "whey 30 · banane 110 · miel 15 · beurre 20 · huile 10 · lait 200"
    }
   ]
  },
