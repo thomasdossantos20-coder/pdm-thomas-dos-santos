@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-20T09:51:39.182Z",
+ "updatedAt": "2026-12-22T12:14:58.568Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2914,9 +2914,34 @@
     "src": "hab",
     "det": "whey 30 · banane 110 · miel 15 · beurre 20 · huile 10 · lait 200"
    }
+  ],
+  "2026-12-22": [
+   {
+    "id": "mmxyo2dc7kcts",
+    "n": "Poulet Tikka et riz basmati · Picard",
+    "g": 350,
+    "k": 146,
+    "p": 12,
+    "c": 15,
+    "l": 4,
+    "m": "dej",
+    "src": "off",
+    "code": "3270160218653",
+    "sv": 350,
+    "svn": "portion"
+   }
   ]
  },
  "customFoods": [
+  {
+   "n": "Poulet Tikka et riz basmati · Picard",
+   "k": 146,
+   "p": 12,
+   "c": 15,
+   "l": 4,
+   "code": "3270160218653",
+   "serving": 350
+  },
   {
    "n": "Le Cassoulet Mitonné · William Saurin",
    "k": 115,
