@@ -1115,3 +1115,25 @@ a.rank-pill::after{content:"›";margin-left:2px;opacity:.7}
 .hud-label.on-floor{color:#2A2D33;text-shadow:none;border-bottom-color:rgba(42,45,51,.65)}
 .hud-dot.hidden,.hud-label.hidden{opacity:0}
 .body-stage .body-legend i{background:linear-gradient(90deg,#5C3634,#A2302A,#F0582A)}
+
+/* mensurations */
+.mz-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.mz-cards .stat b{font-size:22px;margin:4px 0}
+.mz-cards .stat small{display:block}
+.mz-form{margin-top:24px}
+.mz-form h3{margin:0 0 6px}
+.mz-help{margin:0 0 14px;font-size:14px}
+.mz-row{display:grid;grid-template-columns:minmax(0,1.6fr) 130px minmax(0,1fr);gap:12px;align-items:end;padding:14px 0;border-bottom:1px solid var(--glass-line)}
+.mz-t b{display:block}
+.mz-t span{color:var(--muted);font-size:14px}
+.mz-form > .btn{margin-top:16px}
+.mz-det{border-top:1px solid var(--glass-line);margin-top:18px;padding-top:14px}
+.mz-det summary{cursor:pointer;font-weight:700}
+.mz-det ul{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.6}
+.mz-det #mes{margin-top:10px}
+@media (max-width:760px){
+  .mz-cards{grid-template-columns:1fr 1fr}
+  .mz-row{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  .mz-t{grid-column:1/-1}
+  .mz-form > .btn{width:100%}
+}
