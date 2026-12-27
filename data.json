@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-22T19:27:10.173Z",
+ "updatedAt": "2026-12-27T11:45:20.200Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -241,6 +241,12 @@
    "id": "wmxvo2coen5nt",
    "date": "2026-12-20",
    "kg": 72.1,
+   "note": ""
+  },
+  {
+   "id": "wmy5s7ih4wub6",
+   "date": "2026-12-27",
+   "kg": 71.9,
    "note": ""
   }
  ],
