@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-28T08:35:36.274Z",
+ "updatedAt": "2026-12-28T10:46:53.610Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2198,22 +2198,26 @@
   {
    "name": "Shaker prise de masse",
    "yield": "1 shaker",
-   "kcal": "≈ 460 kcal",
-   "protein": "≈ 34 g",
+   "kcal": "≈ 955 kcal",
+   "protein": "≈ 62 g",
    "ingredients": [
-    "200 ml lait",
-    "200 ml eau",
-    "30 g whey",
-    "20 g miel",
-    "15 g beurre de cacahuète",
-    "10 g huile (colza)"
+    "350 ml lait de soja protéiné",
+    "50 ml eau",
+    "1 banane",
+    "30 g whey chocolat",
+    "20 g beurre de cacahuète",
+    "10 g huile de colza",
+    "50 g poudre d'avoine",
+    "25 g poudre d'amande"
    ],
    "detail": [
-    "Lait 200 ml → 100 kcal",
-    "Whey 30 g → 120 kcal",
-    "Miel 20 g → 60 kcal",
-    "Beurre de cacahuète 15 g → 90 kcal",
-    "Huile 10 g → 90 kcal"
+    "Lait de soja 350 ml → 203 kcal",
+    "Banane → 97 kcal",
+    "Whey 30 g → 110 kcal",
+    "Beurre de cacahuète 20 g → 120 kcal",
+    "Huile 10 g → 90 kcal",
+    "Avoine 50 g → 182 kcal",
+    "Amande 25 g → 153 kcal"
    ]
   },
   {
@@ -3133,12 +3137,20 @@
      "l": 1
     },
     {
-     "n": "Farine d'avoine",
+     "n": "Avoine en poudre",
      "g": 50,
      "k": 364,
      "p": 10,
      "c": 70,
      "l": 3.1
+    },
+    {
+     "n": "Amande en poudre",
+     "g": 25,
+     "k": 610,
+     "p": 21,
+     "c": 8,
+     "l": 53
     },
     {
      "n": "Banane",
@@ -3147,14 +3159,6 @@
      "p": 1.1,
      "c": 22.8,
      "l": 0.3
-    },
-    {
-     "n": "Miel",
-     "g": 15,
-     "k": 300,
-     "p": 0.3,
-     "c": 80,
-     "l": 0
     },
     {
      "n": "Beurre de cacahuète",
@@ -3174,7 +3178,7 @@
     },
     {
      "n": "Lait de soja protéiné Bjorg",
-     "g": 200,
+     "g": 350,
      "k": 58,
      "p": 5.2,
      "c": 2.7,
@@ -3225,5 +3229,5 @@
   }
  ],
  "habitsInit": 1,
- "habitsV": 2
+ "habitsV": 3
 }
