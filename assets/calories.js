@@ -51,6 +51,21 @@ if(!(D.habitsV >= 2)){
     food("Pain de mie complet Harrys", 42.9, 280, 7.7, 43, 6.8), food("Miel", 10, 300, 0.3, 80, 0)]);
   D.habitsV = 2; P.save();
 }
+/* 28/12/2026 : shaker sans miel, avec poudre d'amande et 350 ml de soja ; la fiche du Dojo suit */
+if(!(D.habitsV >= 3)){
+  const rec = [
+    { n: "Whey chocolat", g: 30, k: 367, p: 90, c: 0, l: 1 }, { n: "Avoine en poudre", g: 50, k: 364, p: 10, c: 70, l: 3.1 },
+    { n: "Amande en poudre", g: 25, k: 610, p: 21, c: 8, l: 53 }, { n: "Banane", g: 110, k: 88, p: 1.1, c: 22.8, l: 0.3 },
+    { n: "Beurre de cacahuète", g: 20, k: 600, p: 25, c: 10, l: 50 }, { n: "Huile de colza", g: 10, k: 900, p: 0, c: 0, l: 100 },
+    { n: "Lait de soja protéiné Bjorg", g: 350, k: 58, p: 5.2, c: 2.7, l: 2.6, u: "ml" }];
+  const h = D.habits.find(x => x.id === "h-shaker");
+  if(h) h.rec = rec; else D.habits.unshift({ id: "h-shaker", n: "Shaker", m: "pdj", rec });
+  const r = (D.recipes || []).find(x => /shaker/i.test(x.name));
+  if(r) Object.assign(r, { kcal: "≈ 955 kcal", protein: "≈ 62 g",
+    ingredients: ["350 ml lait de soja protéiné", "50 ml eau", "1 banane", "30 g whey chocolat", "20 g beurre de cacahuète", "10 g huile de colza", "50 g poudre d'avoine", "25 g poudre d'amande"],
+    detail: ["Lait de soja 350 ml → 203 kcal", "Banane → 97 kcal", "Whey 30 g → 110 kcal", "Beurre de cacahuète 20 g → 120 kcal", "Huile 10 g → 90 kcal", "Avoine 50 g → 182 kcal", "Amande 25 g → 153 kcal"] });
+  D.habitsV = 3; P.save();
+}
 if(!(D.calTargets.v >= 3)){ Object.assign(D.calTargets, { kg: D.calTargets.kg || 73 }, macroFor(D.calTargets.kg || 73, D.calTargets.kcalMin || 3000), { v: 3 }); P.save(); }
 
 /* ---------- utilitaires ---------- */
