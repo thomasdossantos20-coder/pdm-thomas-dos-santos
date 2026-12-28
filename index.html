@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PDM">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" href="assets/icon.svg?v=41" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icon-180.png?v=41">
+<link rel="icon" href="assets/icon.svg?v=42" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png?v=42">
 <link rel="manifest" href="manifest.json">
 <link rel="preload" href="assets/fonts/dela-gothic-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/zen-kaku-gothic-new-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=41">
+<link rel="stylesheet" href="assets/style.css?v=42">
 </head>
 <body>
 <main>
@@ -52,6 +52,7 @@
   <section class="section" aria-labelledby="h-body">
     <div class="body-head"><h2 id="h-body">Ton corps</h2><span class="body-ver" id="body-ver"></span></div>
     <p class="muted body-sub">Chaque palier de charge validé sur un exercice = +0.1 sur les muscles qu'il travaille. 10 paliers = V2.0. Touche un muscle.</p>
+    <div class="seg body-mode" id="body-mode" role="group" aria-label="Affichage du corps"><button type="button" data-m="muscles" aria-pressed="true">Muscles</button><button type="button" data-m="mesures" aria-pressed="false">Mes mesures</button></div>
     <div class="body-grid">
       <div>
         <div class="body-stage" id="body-stage">
@@ -62,6 +63,7 @@
           <div class="seg body-ctrl" role="group" aria-label="Vue"><button data-side="f" aria-pressed="true">Face</button><button data-side="b" aria-pressed="false">Dos</button></div>
         </div>
         <div class="muscle-chips" id="muscle-chips" role="group" aria-label="Choisir un muscle"></div>
+        <div class="muscle-chips" id="mes-stages" role="group" aria-label="Voir le mannequin à un autre poids" hidden></div>
         <p class="muted body-credit">Modèle anatomique : Z-Anatomy (BodyParts3D), licence libre, préparé dans Blender.</p>
       </div>
       <div class="panel body-card" id="body-card" aria-live="polite"></div>
@@ -85,11 +87,12 @@
 </main>
 
 <script src="assets/chart.umd.min.js"></script>
-<script src="assets/app.js?v=41"></script>
-<script src="assets/fx.js?v=41"></script>
-<script src="assets/charts.js?v=41"></script>
-<script src="assets/body.js?v=41"></script>
-<script type="module" src="assets/home-body.js?v=41"></script>
+<script src="assets/app.js?v=42"></script>
+<script src="assets/fx.js?v=42"></script>
+<script src="assets/charts.js?v=42"></script>
+<script src="assets/body.js?v=42"></script>
+<script src="assets/mesures.js?v=42"></script>
+<script type="module" src="assets/home-body.js?v=42"></script>
 <script>
 (async function(){
   const P = window.PDM, { $, esc, fmtKg, fmtDelta, fmtDate, todayISO, num, daysBetween } = P;

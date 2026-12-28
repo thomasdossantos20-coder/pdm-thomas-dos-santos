@@ -5,6 +5,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "./vendor/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "./vendor/environments/RoomEnvironment.js";
+import { makeMorph } from "./morph.js?v=42";
 
 const MODEL = "assets/models/corps.glb?v=40";
 /* rouge musculaire : terne quand le muscle n'a pas progressé, vif et chaud quand il monte */
@@ -138,6 +139,40 @@ export function mountBody(host, analysis, opts = {}){
   const boneMat = scanned(new THREE.MeshStandardMaterial({ color:"#D9D0BF", roughness:.6 }), { rim:.6, lines:.15 });
   const mirrorMat = xray("#C9CFDD", { mirror:true, lines:0 });
   const meshesById = {};
+  /* proportions réelles : géométries d'origine, déformation, mètres ruban */
+  const geos = [], bases = [], sides = {}; let morph = null, prop = opts.proportions || null, anim = null, mode = "muscles", rings = [];
+  const ringG = new THREE.Group(); ringG.visible = false; body.add(ringG);
+  const tapeMat = new THREE.MeshBasicMaterial({ color:"#FF9A3C", side:THREE.DoubleSide }), tapeEst = new THREE.MeshBasicMaterial({ color:"#C9D3EA", side:THREE.DoubleSide, transparent:true, opacity:.55 });
+  function reanchor(){ for(const [id, l] of Object.entries(meshesById)) anchors[id] = anchorOf(l[l.length-1].geometry, analysis.muscles[id].side === "b"); }
+  function buildRings(warp){
+    ringG.traverse(o => o.geometry && o.geometry.dispose()); ringG.clear(); rings = [];
+    for(const z of opts.zones || []){
+      const v = prop.v[z.key]; if(!v) continue;
+      const r = morph.ring(z.key, warp, prop.height), h = .0085, pos = [], idx = [], n = r.pts.length;
+      r.pts.forEach(([x, zz]) => pos.push(x, r.y - h, zz, x, r.y + h, zz));
+      for(let i = 0; i < n; i++){ const a = i*2, b = ((i+1)%n)*2; idx.push(a, b, a+1, b, b+1, a+1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      ringG.add(new THREE.Mesh(g, v.real ? tapeMat : tapeEst));
+      const best = f => r.pts.reduce((m, q) => f(q) > f(m) ? q : m), sx = z.left ? -1 : 1;
+      const at = q => new THREE.Vector3(q[0], r.y, q[1]);
+      rings.push({ ...z, cm:v.cm, real:v.real, f:at(best(q => q[1] + sx*q[0]*.6)), b:at(best(q => -q[1] + sx*q[0]*.6)) });
+    }
+  }
+  function commit(){ for(const g of geos){ g.attributes.position.needsUpdate = true; } }
+  function setProportions(next, animate = true){
+    prop = next; if(!morph) return;
+    const warp = morph.warpFor(prop), to = bases.map(b => new Float32Array(b.length)); morph.apply(warp, to);
+    const done = () => { geos.forEach((g, i) => g.attributes.position.array.set(to[i])); commit(); for(const g of geos){ g.computeBoundingSphere(); g.computeBoundingBox(); } reanchor(); buildRings(warp); relabel(); };
+    if(!animate || RM){ anim = null; done(); }
+    else { ringG.visible = false; labelsEl.classList.add("busy"); anim = { from:geos.map(g => g.attributes.position.array.slice()), to, t:0, done(){ done(); ringG.visible = mode === "mesures"; labelsEl.classList.remove("busy"); } }; }
+    needs = true; wake();
+  }
+  function setMode(m){ mode = m; selected = null; reset(); ringG.visible = m === "mesures"; paint(); relabel(); idle = 0; wake(); }
+  function relabel(){ if(mode === "mesures") setRingLabels(); else setLabels(selected ? [selected] : defaultLabels()); }
+  const cmTxt = r => (r.real ? "" : "≈ ") + (r.real ? String(Math.round(r.cm*10)/10).replace(".", ",") : Math.round(r.cm)) + " cm";
+  function setRingLabels(){
+    labelsEl.innerHTML = `<svg class="hud-lines"></svg>` + rings.map(r => `<i class="hud-dot${r.real ? "" : " est"}" data-id="${r.key}"></i><div class="hud-label mtape${r.real ? "" : " est"}" data-id="${r.key}">${(r.short || r.name).toUpperCase()} <b>${cmTxt(r)}</b></div>`).join("");
+  }
 
   /* repère d'étiquette : centre du côté droit, poussé vers la surface visible */
   function anchorOf(geo, back){
@@ -220,7 +255,7 @@ export function mountBody(host, analysis, opts = {}){
       if(wasOne && moved < 8 && ready){
         const now = performance.now();
         if(now - lastTap < 300){ reset(); lastTap = 0; }
-        else { lastTap = now; const id = pick(e.clientX, e.clientY); if(id) select(id, false, true); }
+        else { lastTap = now; const id = pick(e.clientX, e.clientY); if(id && mode === "muscles") select(id, false, true); }
       }
       gesture = null;
     }
@@ -234,7 +269,7 @@ export function mountBody(host, analysis, opts = {}){
     for(const [id, list] of Object.entries(meshesById)){
       const on = !selected || id === selected;
       for(const m of list) m.material = id === selected ? solids[id] : mats[id];
-      mats[id].userData.u.uDim.value = on ? 1 : .32;
+      mats[id].userData.u.uDim.value = mode === "mesures" ? .62 : on ? 1 : .32;
     }
     otherMat.userData.u.uDim.value = selected ? .32 : 1;
     boneMat.userData.u.uDim.value = selected ? .4 : 1;
@@ -255,7 +290,7 @@ export function mountBody(host, analysis, opts = {}){
     }
     if(id && !fromTap) focus(id);
     if(!id) reset();
-    setLabels(id ? [id] : defaultLabels());
+    relabel();
     idle = 0; wake();
     if(opts.onSelect && id) opts.onSelect(id);
   }
@@ -282,16 +317,17 @@ export function mountBody(host, analysis, opts = {}){
   let lastBack = null;
   function placeLabels(){
     const w = host.clientWidth, h = host.clientHeight, back = Math.cos(rotY) < 0;
-    if(back !== lastBack){ lastBack = back; host.querySelectorAll(".body-ctrl button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.side === "b") === back))); if(!selected) setLabels(defaultLabels()); }
+    if(back !== lastBack){ lastBack = back; host.querySelectorAll(".body-ctrl button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.side === "b") === back))); if(!selected && mode === "muscles") setLabels(defaultLabels()); }
     const svg = labelsEl.querySelector(".hud-lines"); if(!svg) return;
     const items = [];
     let idx = 0;
     for(const dot of labelsEl.querySelectorAll(".hud-dot")){
-      const id = dot.dataset.id, a = anchors[id];
-      tmp.copy(a); if(!selected && idx++ % 2 === 1) tmp.x = -tmp.x;   /* alternance gauche / droite */
+      const id = dot.dataset.id, tape = mode === "mesures", ring = tape && rings.find(r => r.key === id);
+      if(tape){ if(!ring) continue; tmp.copy(back ? ring.b : ring.f); }
+      else { tmp.copy(anchors[id]); if(!selected && idx++ % 2 === 1) tmp.x = -tmp.x; }   /* alternance gauche / droite */
       tmp.applyMatrix4(body.matrixWorld).project(camera);
       const x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * h;
-      const facing = (analysis.muscles[id].side === "b") === back;
+      const facing = tape || (analysis.muscles[id].side === "b") === back;
       const vis = facing && Math.abs(tmp.x) < .98 && Math.abs(tmp.y) < .98;
       items.push({ id, dot, lab:labelsEl.querySelector(`.hud-label[data-id="${id}"]`), x, y, vis, right:x > w/2 });
     }
@@ -332,10 +368,13 @@ export function mountBody(host, analysis, opts = {}){
     if(revealing){ U.uReveal.value = Math.min(2.1, U.uReveal.value + dt * (RM ? 9 : .9)); if(U.uReveal.value >= 2.1) revealing = false; }
     if(!RM){ scanT += dt; U.uScan.value = -.3 + ((scanT * .45) % 2.6); } else U.uScan.value = -1;
     if(selected){ pulse += dt; solids[selected].emissiveIntensity = .3 + Math.sin(pulse * 4) * .18; }
+    if(anim){ anim.t = Math.min(1, anim.t + dt / .9); const e = anim.t < .5 ? 2*anim.t*anim.t : 1 - Math.pow(-2*anim.t + 2, 2)/2;
+      geos.forEach((g, i) => { const o = g.attributes.position.array, f = anim.from[i], t = anim.to[i]; for(let k = 0; k < o.length; k++) o[k] = f[k] + (t[k]-f[k])*e; }); commit();
+      if(anim.t >= 1){ const d = anim.done; anim = null; d(); } }
     body.updateMatrixWorld(); mirror.updateMatrixWorld();
     renderer.render(scene, camera);
     if(ready) placeLabels();
-    const moving = revealing || (!RM && ready) || dragging || Math.abs(rotTarget - rotY) > .0008 || Math.abs(zoomT - zoom) > .002 || Math.abs(elT - el) > .001 || pan.distanceTo(panT) > .0005 || Math.abs(vel) > .0005 || selected || (!RM && idle > 2.5 && zoomT <= 1.02);
+    const moving = anim || revealing || (!RM && ready) || dragging || Math.abs(rotTarget - rotY) > .0008 || Math.abs(zoomT - zoom) > .002 || Math.abs(elT - el) > .001 || pan.distanceTo(panT) > .0005 || Math.abs(vel) > .0005 || selected || (!RM && idle > 2.5 && zoomT <= 1.02);
     if(visible && (moving || needs)){ needs = false; requestAnimationFrame(frame); } else running = false;
   }
   function wake(){ if(!running && visible){ running = true; t0 = performance.now(); requestAnimationFrame(frame); } }
@@ -369,18 +408,20 @@ export function mountBody(host, analysis, opts = {}){
       else if(mats[id]){ o.material = mats[id]; o.userData.id = id; anchors[id] = anchorOf(o.geometry, analysis.muscles[id].side === "b"); (meshesById[id] = meshesById[id] || []).push(o); }
       else { o.material = otherMat; }
       body.add(o);
+      geos.push(g); bases.push(g.attributes.position.array.slice());
       if(id !== "squelette"){ const r = new THREE.Mesh(o.geometry, mirrorMat); r.renderOrder = 1; mirror.add(r); }
     }
+    try { morph = makeMorph(bases); if(prop) setProportions(prop, false); } catch(e){ console.error(e); morph = null; }
     ready = true; revealing = true; U.uReveal.value = -.2;
     loadEl.classList.add("done"); setTimeout(() => loadEl.remove(), 500);
-    select(null); wake();
+    select(null); if(mode === "mesures") relabel(); wake();
   }, ev => { if(ev.total) loadEl.querySelector("b").style.width = Math.round(ev.loaded / ev.total * 100) + "%"; },
   err => { console.error(err); loadEl.querySelector("span").textContent = "Impossible de charger le corps"; });
 
   return {
     select, clear(){ select(null); },
     showSide(back){ const want = back ? Math.PI : 0; rotTarget = want + Math.round((rotTarget - want)/(Math.PI*2))*Math.PI*2; idle = -4; wake(); },
-    reset,
+    reset, setProportions, setMode, get rings(){ return rings; },
     get ready(){ return ready; },
     _anchors: anchors,
     _still(a, scan){ revealing = false; U.uReveal.value = 2.1; U.uScan.value = scan ?? -1; rotTarget = rotY = a; zoom = zoomT; el = elT; pan.copy(panT); idle = -1e9; vel = 0; body.rotation.y = a; mirror.rotation.y = a; placeCamera(); body.updateMatrixWorld(); mirror.updateMatrixWorld(); renderer.render(scene, camera); if(ready) placeLabels(); }

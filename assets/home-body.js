@@ -1,5 +1,5 @@
 /* PDM — accueil : section « Ton corps » (3D + fiche muscle) */
-import { mountBody } from "./body3d.js?v=40";
+import { mountBody } from "./body3d.js?v=42";
 
 const P = window.PDM, B = window.PDMBody, { $, esc, fmtLoad } = P;
 let started = false;
@@ -57,6 +57,35 @@ function detail(o){
       <button class="btn sm ghost" data-clear>Vue d'ensemble</button></p>`;
 }
 
+/* ---------- mode Mesures : mannequin aux vraies proportions ---------- */
+const M = window.PDMMes, cmF = v => String(Math.round(v*10)/10).replace(".", ",");
+const LEFT = { brasf:1, cuisse:1, mollet:1 }, SHORT = { brasf:"Bras" };
+const RINGS = ["epaules","poitrine","brasf","ventre","cuisse","mollet"].map(k => ({ ...M.ZONES.find(z => z.key === k), left:!!LEFT[k], short:SHORT[k] }));
+function stages(){
+  const asc = P.weightsAsc(), out = [], first = asc[0], last = asc[asc.length-1]; if(!last) return [{ id:"now", kg:72, t:"Aujourd'hui" }];
+  if(first && last.kg - first.kg > 1) out.push({ id:"start", kg:first.kg, t:P.fmtDate(first.date).replace(/^\S*\s*(?=\d)/, "") });
+  out.push({ id:"now", kg:last.kg, t:"Aujourd'hui" });
+  for(const [kg, t] of [[P.data.profile.goalKg || 75, "Objectif"], [P.data.profile.longGoalKg || 80, "Hokage"]]) if(kg > last.kg + .3) out.push({ id:"g"+kg, kg, t });
+  return out;
+}
+function measures(st){
+  const now = M.at(M.weightAt(P.todayISO())), cur = M.at(st.kg), isNow = st.id === "now";
+  const rows = M.ZONES.map(z => {
+    const s = M.seriesOf(z.key), l = s[s.length-1], p = s[s.length-2];
+    let v, sub;
+    if(isNow){ v = l ? cmF(l.value) + " cm" : cur.v[z.key] ? "≈ " + Math.round(cur.v[z.key].cm) + " cm" : "—";
+      sub = l ? `mesuré le ${P.fmtDate(l.date)}${p ? ` · ${l.value >= p.value ? "+" : "−"}${cmF(Math.abs(l.value-p.value))} cm` : ""}` : "estimé, à mesurer"; }
+    else { const c = cur.v[z.key]; if(!c) return ""; const d = c.cm - now.v[z.key].cm; v = "≈ " + cmF(Math.round(c.cm*2)/2) + " cm"; sub = `${d >= 0 ? "+" : "−"}${cmF(Math.abs(d))} cm par rapport à aujourd'hui`; }
+    return `<div class="bc-row mm-row"><span>${esc(z.name)}<small>${sub}</small></span><b class="${isNow && l ? "" : "est"}">${v}</b></div>`;
+  }).join("");
+  const miss = M.ZONES.filter(z => !M.seriesOf(z.key).length && !z.opt).length;
+  return `<h3>${isNow ? "Toi, aujourd'hui" : esc(st.t)} · ${P.fmtKg(st.kg)} kg</h3>
+    <p class="muted" style="margin:4px 0 8px;font-size:14px">${isNow ? "1m84. Orange : ta vraie mesure. Gris : estimé d'après ta taille et ton poids." : "Projection : tes proportions actuelles ramenées à ce poids. Ce ne sont pas des mesures."}</p>
+    ${rows}
+    ${isNow && miss ? `<p class="bc-warn">Il manque ${miss} mesure${miss>1?"s":""} pour que le mannequin soit vraiment toi.</p>` : ""}
+    <p style="margin:14px 0 0"><a class="btn sm" href="poids.html#h-mes">Noter mes mesures</a></p>`;
+}
+
 function start(){
   if(started) return; started = true;
   const A = B.analyze(P.data);
@@ -92,7 +121,22 @@ function start(){
     viewer.showSide(b.dataset.side === "b");
   });
   stage.querySelector(".body-reset").addEventListener("click", () => viewer && viewer.reset());
-  try { viewer = mountBody(stage, A, { onSelect: id => show(id) }); } catch(e){ console.error(e); }
+  /* bascule Muscles / Mesures */
+  const S = stages(); let stg = S.find(x => x.id === "now"), mes = false;
+  const row = $("#mes-stages"), sub = $(".body-sub"), subTxt = sub.textContent;
+  row.innerHTML = S.map(x => `<button type="button" data-st="${x.id}" aria-pressed="${x === stg}">${esc(x.t)} <small>${P.fmtKg(x.kg)} kg</small></button>`).join("");
+  function setStage(x){ stg = x; row.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.st === x.id))); viewer && viewer.setProportions(M.at(x.kg)); if(mes) card.innerHTML = measures(x); }
+  $("#body-mode").addEventListener("click", e => {
+    const b = e.target.closest("button[data-m]"); if(!b) return; mes = b.dataset.m === "mesures";
+    $("#body-mode").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    stage.classList.toggle("mesures", mes); row.hidden = !mes; chips.hidden = mes;
+    sub.textContent = mes ? "Le mannequin fait ta taille et tes tours réels. Il change à chaque nouvelle prise de mesures." : subTxt;
+    if(!mes && stg.id !== "now") setStage(S.find(x => x.id === "now"));
+    viewer && viewer.setMode(b.dataset.m);
+    if(mes) card.innerHTML = measures(stg); else show(null);
+  });
+  row.addEventListener("click", e => { const b = e.target.closest("button[data-st]"); if(b) setStage(S.find(x => x.id === b.dataset.st)); });
+  try { viewer = mountBody(stage, A, { onSelect: id => show(id), proportions: M.at(stg.kg), zones: RINGS }); } catch(e){ console.error(e); }
   if(!viewer) stage.style.display = "none";
   window.__body = viewer;
   show(null);

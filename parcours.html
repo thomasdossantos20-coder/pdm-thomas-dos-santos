@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PDM">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" href="assets/icon.svg?v=41" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icon-180.png?v=41">
+<link rel="icon" href="assets/icon.svg?v=42" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png?v=42">
 <link rel="manifest" href="manifest.json">
 <link rel="preload" href="assets/fonts/dela-gothic-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=41">
+<link rel="stylesheet" href="assets/style.css?v=42">
 </head>
 <body>
 <main>
@@ -39,9 +39,9 @@
     <div class="road" id="road"><div class="road-line"><div class="road-fill"></div></div></div>
   </section>
 </main>
-<script src="assets/app.js?v=41"></script>
-<script src="assets/fx.js?v=41"></script>
-<script src="assets/body.js?v=41"></script>
+<script src="assets/app.js?v=42"></script>
+<script src="assets/fx.js?v=42"></script>
+<script src="assets/body.js?v=42"></script>
 <script>
 (async function(){
   const P = window.PDM, B = window.PDMBody, { $, esc, fmtKg, fmtLoad, fmtDate, todayISO, daysBetween } = P;
@@ -148,7 +148,10 @@
     const mo = new Date(k + "-15").toLocaleDateString("fr-FR", { month:"long" });
     ev.push({ date:m.last, ico:"🏋️", title:`${n} exercice${n>1?"s":""} montés d'un palier en ${mo}`, text:names.map(([a,v]) => `${a} ${fmtLoad(v)} kg`).join(" · ") });
   }
-  for(const m of D.measurements || []) if(m.date) ev.push({ date:m.date, ico:"📏", title:`${m.name} : ${fmtLoad(m.value)} ${m.unit}`, text:m.note || "", small:true });
+  const mesDay = {};
+  for(const m of D.measurements || []) if(m.date && m.key) (mesDay[m.date] = mesDay[m.date] || []).push(`${m.name} ${fmtLoad(m.value)} ${m.unit}`);
+  for(const [date, l] of Object.entries(mesDay)) ev.push({ date, ico:"📏", title:"Mensurations", text:l.join(" · "), small:true });
+  for(const m of D.measurements || []) if(m.date && !m.key) ev.push({ date:m.date, ico:"📏", title:`${m.name} : ${fmtLoad(m.value)} ${m.unit}`, text:m.note || "", small:true });
   ev.sort((a,b) => a.date.localeCompare(b.date) || (a.sort||0) - (b.sort||0));
 
   /* portes de rang : atteintes à la première pesée au-dessus du seuil */

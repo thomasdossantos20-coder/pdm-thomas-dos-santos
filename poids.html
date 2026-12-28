@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PDM">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" href="assets/icon.svg?v=41" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icon-180.png?v=41">
+<link rel="icon" href="assets/icon.svg?v=42" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png?v=42">
 <link rel="manifest" href="manifest.json">
 <link rel="preload" href="assets/fonts/dela-gothic-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/zen-kaku-gothic-new-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=41">
+<link rel="stylesheet" href="assets/style.css?v=42">
 </head>
 <body>
 <main>
@@ -73,23 +73,39 @@
   <section class="section" aria-labelledby="h-mes">
     <h2 id="h-mes">Mensurations</h2>
     <div class="panel">
-      <div id="mes"></div>
-      <form id="add-mes" class="form-row" style="margin-top:12px">
-        <label class="f">Mesure<input name="name" list="mes-names" placeholder="Tour de bras" required></label>
-        <datalist id="mes-names"><option>Tour de bras</option><option>Tour de taille</option><option>Tour de poitrine</option><option>Tour de cuisse</option></datalist>
-        <label class="f" style="max-width:120px">Valeur (cm)<input name="value" inputmode="decimal" required></label>
-        <label class="f" style="max-width:180px">Date<input type="date" name="date"></label>
-        <label class="f" data-wide style="flex:2">Note<input name="note" placeholder="Contracté, à froid…"></label>
-        <button class="btn ghost" type="submit">Ajouter</button>
+      <p class="muted" id="mes-due" style="margin:0 0 14px"></p>
+      <div class="mz-cards" id="mz-cards"></div>
+      <div class="mz-curve">
+        <div class="muscle-chips" id="mz-pick" role="group" aria-label="Courbe à afficher"></div>
+        <div class="chart-wrap" style="height:260px"><canvas id="mz-chart"></canvas></div>
+        <p class="muted" id="mz-note" style="margin:10px 0 0;font-size:14px"></p>
+      </div>
+      <a class="panel tight parcours-cta mz-cta" href="index.html#h-body"><span><b>Voir mon mannequin</b><small>À ta taille et à tes tours réels, sur l'accueil</small></span><span aria-hidden="true">›</span></a>
+      <form id="mz-form" class="mz-form">
+        <h3>Nouvelle prise de mesures</h3>
+        <p class="muted mz-help">Une fois par mois, le matin à jeun, avant la salle, toujours du même côté. Mesure deux fois et note la moyenne. Laisse vide ce que tu n'as pas mesuré.</p>
+        <label class="f" style="max-width:220px">Date<input type="date" name="date" required></label>
+        <div id="mz-rows"></div>
+        <button class="btn" type="submit">Enregistrer les mesures</button>
       </form>
+      <details class="mz-det"><summary>Photos : comment les prendre</summary>
+        <ul>
+          <li>Une fois par trimestre, le même jour qu'une prise de mesures, le matin à jeun.</li>
+          <li>Trois photos relâchées : face, profil, dos. Ajoute une face bras contractés si tu veux.</li>
+          <li>Même pièce, même lumière, même short. Téléphone posé à hauteur du nombril, à environ 2,5 m, avec le retardateur.</li>
+          <li>Garde-les dans un album privé de ton téléphone. Le site est public, donc elles ne sont pas enregistrées ici.</li>
+        </ul>
+      </details>
+      <details class="mz-det"><summary>Historique des mesures</summary><div id="mes"></div></details>
     </div>
   </section>
 </main>
 
 <script src="assets/chart.umd.min.js"></script>
-<script src="assets/app.js?v=41"></script>
-<script src="assets/fx.js?v=41"></script>
-<script src="assets/charts.js?v=41"></script>
+<script src="assets/app.js?v=42"></script>
+<script src="assets/fx.js?v=42"></script>
+<script src="assets/charts.js?v=42"></script>
+<script src="assets/mesures.js?v=42"></script>
 <script>
 (async function(){
   const P = window.PDM, { $, $$, esc, fmtKg, fmtDelta, fmtDate, todayISO, num } = P;
@@ -146,8 +162,51 @@
     const more = $("#more"); if(more) more.onclick = () => { showAll = !showAll; drawTable(); if(!showAll) $("#h-hist").scrollIntoView({block:"start"}); };
   }
 
+  const { ZONES, zoneOf, seriesOf } = window.PDMMes;
+  const fmtCm = d => (d > 0 ? "+" : d < 0 ? "−" : "±") + P.fmtLoad(Math.round(Math.abs(d)*10)/10) + " cm";
+
+  /* courbe : une zone en cm, ou toutes les zones en écart depuis le départ */
+  let mzChart, mzSel = "all";
+  function drawCurve(){
+    const has = ZONES.filter(z => seriesOf(z.key).length), many = has.filter(z => seriesOf(z.key).length > 1);
+    if(mzSel === "all" && !many.length && has.length) mzSel = has[0].key;
+    $("#mz-pick").innerHTML = (many.length ? `<button type="button" data-zone="all" aria-pressed="${mzSel === "all"}">Tout, en écart</button>` : "") + has.map(z => `<button type="button" data-zone="${z.key}" aria-pressed="${mzSel === z.key}"><i style="background:${z.color}"></i>${z.name}</button>`).join("");
+    if(mzChart){ mzChart.destroy(); mzChart = null; }
+    $(".mz-curve").hidden = !has.length; if(!has.length) return;
+    const all = mzSel === "all", zs = all ? many : has.filter(z => z.key === mzSel);
+    const T = d => new Date(d + "T12:00:00").getTime(), MO = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+    const ds = zs.map(z => { const s = seriesOf(z.key); return { label: z.name, borderColor: z.color, backgroundColor: z.color + "22", pointBackgroundColor: z.color, pointBorderColor: "#0C1126", pointBorderWidth: 2, pointRadius: 5, pointHoverRadius: 7, borderWidth: 3, tension: .3, fill: !all,
+      data: s.map(m => ({ x: T(m.date), y: all ? Math.round((m.value - s[0].value)*10)/10 : m.value, d: m.date, v: m.value })) }; });
+    const xs = ds.flatMap(d => d.data.map(p => p.x)), ys = ds.flatMap(d => d.data.map(p => p.y)), one = new Set(xs).size < 2;
+    mzChart = new Chart($("#mz-chart"), { type: "line", data: { datasets: ds }, options: { responsive: true, maintainAspectRatio: false, animation: { duration: window.FX && FX.RM ? 0 : 900 },
+      interaction: { mode: "nearest", intersect: false, axis: "x" },
+      scales: { x: { type: "linear", min: one ? xs[0] - 15*864e5 : undefined, max: one ? xs[0] + 75*864e5 : undefined, grid: { color: "rgba(255,236,200,.07)" }, ticks: { color: "#A3ABC6", maxTicksLimit: 5, callback: v => { const d = new Date(v); return d.getDate() + " " + MO[d.getMonth()]; } } },
+        y: { grid: { color: "rgba(255,236,200,.07)" }, suggestedMin: Math.min(...ys) - (all ? .5 : 1.5), suggestedMax: Math.max(...ys) + (all ? .5 : 1.5), ticks: { color: "#A3ABC6", maxTicksLimit: 6, callback: v => (all && v > 0 ? "+" : "") + P.fmtLoad(Math.round(v*10)/10) + " cm" } } },
+      plugins: { legend: { display: all, labels: { color: "#F1EEE6", boxWidth: 12, usePointStyle: true } },
+        tooltip: { backgroundColor: "#F3E6C9", titleColor: "#231C14", bodyColor: "#231C14", padding: 12, cornerRadius: 12, callbacks: { title: i => fmtDate(i[0].raw.d), label: i => `${i.dataset.label} : ${P.fmtLoad(i.raw.v)} cm${all ? ` (${fmtCm(i.raw.y)})` : ""}` } } } } });
+    $("#mz-note").textContent = one ? "Un seul point pour l'instant. La courbe se trace dès ta prochaine prise." : all ? "Écart en cm depuis ta première mesure. Le ventre doit monter moins vite que le reste." : "Compare sur 3 mois : l'erreur du mètre ruban est d'environ 0,5 cm.";
+  }
+  const pickZone = e => { const b = e.target.closest("[data-zone]"); if(!b || (b.dataset.zone !== "all" && !seriesOf(b.dataset.zone).length)) return; mzSel = b.dataset.zone; drawCurve(); };
+  $("#mz-pick").addEventListener("click", pickZone); $("#mz-cards").addEventListener("click", pickZone);
+
   function drawMes(){
-    const m = [...(P.data.measurements||[])].sort((a,b) => (b.date||"").localeCompare(a.date||""));
+    const all = P.data.measurements || [], marks = P.data.measureMarks || {};
+    $("#mz-cards").innerHTML = ZONES.filter(z => !z.opt || seriesOf(z.key).length).map(z => {
+      const s = seriesOf(z.key), l = s[s.length-1], f = s[0], p = s[s.length-2];
+      return `<button type="button" class="stat" data-zone="${z.key}"><small>${z.name}</small><b>${l ? P.fmtLoad(l.value) + " cm" : "—"}</b><small>${
+        !l ? "pas encore mesuré" : s.length < 2 ? "départ, " + fmtDate(l.date) : `${fmtCm(l.value - p.value)} depuis la dernière${s.length > 2 ? `<br>${fmtCm(l.value - f.value)} depuis le ${fmtDate(f.date)}` : ""}`}</small></button>`;
+    }).join("");
+    drawCurve();
+    const last = all.filter(m => m.date).map(m => m.date).sort().pop();
+    if(last){
+      const left = 28 - Math.round((new Date(todayISO()) - new Date(last))/864e5);
+      $("#mes-due").textContent = `Dernières mesures le ${fmtDate(last)}. ` + (left > 0 ? `Prochaines dans ${left} jour${left>1?"s":""}.` : "C'est le moment de les refaire.");
+    } else $("#mes-due").textContent = "Aucune mesure datée : fais ta première prise pour avoir un point de départ.";
+    $("#mz-rows").innerHTML = ZONES.map(z => { const s = seriesOf(z.key), l = s[s.length-1];
+      return `<div class="mz-row"><div class="mz-t"><b>${z.name}${z.opt ? " (facultatif)" : ""}</b><span>${z.how}</span></div>
+        <label class="f">Mesure (cm)<input name="v_${z.key}" inputmode="decimal" autocomplete="off" placeholder="${l ? P.fmtLoad(l.value) : ""}"></label>
+        <label class="f">Mon repère<input name="r_${z.key}" autocomplete="off" value="${esc(marks[z.key]||"")}" placeholder="${z.ph}"></label></div>`; }).join("");
+    const m = [...all].sort((a,b) => (b.date||"").localeCompare(a.date||""));
     $("#mes").innerHTML = m.length ? `<div class="table-wrap"><table class="mes"><thead><tr><th>Mesure</th><th>Valeur</th><th>Date</th><th>Note</th><th></th></tr></thead><tbody>${
       m.map(x => `<tr data-mid="${x.id}"><td class="m-name">${esc(x.name)}</td><td class="num m-val"><b>${P.fmtLoad(x.value)}</b> ${esc(x.unit||"cm")}</td><td class="num m-date">${x.date ? fmtDate(x.date) : "non datée"}</td><td class="note m-note">${esc(x.note)}</td><td class="m-del"><button class="icon-btn danger" data-mdel aria-label="Supprimer">×</button></td></tr>`).join("")
     }</tbody></table></div>` : `<p class="empty">Aucune mensuration notée.</p>`;
@@ -187,11 +246,29 @@
     P.save(`Pesée enregistrée : ${fmtKg(kg)} kg`); f.kg.value = ""; f.note.value = ""; redraw(); window.FX && FX.stamp("Pesée validée");
   };
 
-  const fm = $("#add-mes");
+  const fm = $("#mz-form"); fm.date.value = todayISO();
+  /* le repère est gardé dès qu'on quitte le champ, même sans mesure */
+  $("#mz-rows").addEventListener("change", e => {
+    if(!e.target.name.startsWith("r_")) return;
+    (P.data.measureMarks = P.data.measureMarks || {})[e.target.name.slice(2)] = e.target.value.trim(); P.save("Repère enregistré");
+  });
   fm.onsubmit = e => {
-    e.preventDefault(); const v = num(fm.value.value); if(v == null){ P.toast("Valeur invalide"); return; }
-    (P.data.measurements = P.data.measurements || []).push({ id: P.uid("m"), name: fm.name.value.trim(), value: v, unit: "cm", date: fm.date.value || todayISO(), note: fm.note.value.trim() });
-    P.save("Mensuration ajoutée"); fm.reset(); drawMes();
+    e.preventDefault();
+    const add = [];
+    for(const z of ZONES){
+      const raw = fm["v_"+z.key].value.trim(); if(!raw) continue;
+      const v = num(raw); if(v == null || v < 15 || v > 200){ P.toast(`${z.name} : valeur invalide`); fm["v_"+z.key].focus(); return; }
+      add.push({ z, v });
+    }
+    if(!add.length){ P.toast("Entre au moins une mesure"); return; }
+    const list = P.data.measurements = P.data.measurements || [], date = fm.date.value || todayISO();
+    const dup = add.filter(a => list.some(m => m.date === date && zoneOf(m) === a.z.key));
+    if(dup.length && !confirm(`Déjà mesuré le ${fmtDate(date)} : ${dup.map(a => a.z.name).join(", ")}. Remplacer ?`)) return;
+    for(const { z, v } of add){
+      const ex = list.find(m => m.date === date && zoneOf(m) === z.key);
+      if(ex) ex.value = v; else list.push({ id: P.uid("m"), key: z.key, name: z.name, value: v, unit: "cm", date, note: "" });
+    }
+    P.save("Mesures enregistrées"); drawMes(); $("#h-mes").scrollIntoView({ block:"start" });
   };
   $("#mes").onclick = e => {
     const b = e.target.closest("[data-mdel]"); if(!b) return;
