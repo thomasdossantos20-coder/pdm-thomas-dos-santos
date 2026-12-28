@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-28T19:35:09.127Z",
+ "updatedAt": "2026-12-28T22:43:50.993Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3161,10 +3161,12 @@
   "kcalMax": 3200,
   "protMin": 117,
   "kg": 73,
-  "fat": 80,
+  "fat": 110,
   "carb": 425,
-  "v": 3,
-  "protMax": 146
+  "v": 4,
+  "protMax": 161,
+  "fatMin": 60,
+  "carbMin": 290
  },
  "coach": {
   "notes": {
