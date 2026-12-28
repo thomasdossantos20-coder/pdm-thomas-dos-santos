@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-28T14:53:18.145Z",
+ "updatedAt": "2026-12-28T19:35:09.127Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3001,6 +3001,39 @@
     "l": 18,
     "m": "col",
     "src": "chat"
+   },
+   {
+    "id": "mmy7ofjuut4ig",
+    "n": "Poulet rôti aux épices",
+    "g": 250,
+    "k": 140,
+    "p": 26,
+    "c": 0.8,
+    "l": 3.6,
+    "m": "din",
+    "src": "photo"
+   },
+   {
+    "id": "mmy7ofjuvzyny",
+    "n": "Pommes de terre sautées",
+    "g": 300,
+    "k": 150,
+    "p": 2,
+    "c": 20,
+    "l": 6.7,
+    "m": "din",
+    "src": "photo"
+   },
+   {
+    "id": "mmy7ofjuvk7zr",
+    "n": "Haricots verts",
+    "g": 150,
+    "k": 30,
+    "p": 2,
+    "c": 4.7,
+    "l": 0.7,
+    "m": "din",
+    "src": "photo"
    }
   ]
  },
