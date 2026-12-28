@@ -1152,3 +1152,5 @@ a.rank-pill::after{content:"›";margin-left:2px;opacity:.7}
 .mz-cards button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .mz-curve{margin-top:16px}.mz-curve[hidden]{display:none}
 .mz-cta{margin-top:18px}
+.cd-mac > b.over{color:#ffb266}
+.cd-mac em.over{background:#ff9a3c}

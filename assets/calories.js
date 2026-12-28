@@ -26,8 +26,10 @@ D.calTargets = D.calTargets || { kcalMin: 3000, kcalMax: 3200, protMin: 130 };
 /* glucides : plancher à 4 g/kg, le haut de la fourchette = le reste des kcal */
 const carbFloor = kg => Math.round(kg * 4 / 5) * 5;
 const carbMinOf = T => Math.min(T.carbMin || carbFloor(T.kg || 73), T.carb);
+/* plafonds : protéines 2,2 g/kg, lipides 0,8 à 1,5 g/kg */
+const limitsFor = kg => ({ protMax: Math.round(kg * 2.2), fatMin: Math.round(kg * .8 / 5) * 5, fat: Math.round(kg * 1.5 / 5) * 5 });
 const macroFor = (kg, kcal) => { const p = Math.round(kg * 2), l = Math.round(kg * 1.1 / 5) * 5;
-  return { protMin: Math.round(kg * 1.6), protMax: p, fat: l, carbMin: carbFloor(kg), carb: Math.max(0, Math.round((kcal - p * 4 - l * 9) / 4 / 5) * 5) }; };
+  return { protMin: Math.round(kg * 1.6), protMax: p, fat: l, carbMin: carbFloor(kg), carb: Math.max(0, Math.round((kcal - p * 4 - l * 9) / 4 / 5) * 5), ...limitsFor(kg) }; };
 /* habituels : recette (shaker) ou aliment régulier ; chaque ingrédient = valeurs pour 100 g/ml + dernière quantité utilisée */
 D.habits = D.habits || [];
 if(!D.habitsInit && !D.habits.some(h => h.id === "h-shaker")){
@@ -70,6 +72,7 @@ if(!(D.habitsV >= 3)){
   D.habitsV = 3; P.save();
 }
 if(!(D.calTargets.v >= 3)){ Object.assign(D.calTargets, { kg: D.calTargets.kg || 73 }, macroFor(D.calTargets.kg || 73, D.calTargets.kcalMin || 3000), { v: 3 }); P.save(); }
+if(!(D.calTargets.v >= 4)){ const T = D.calTargets; Object.assign(T, limitsFor(T.kg || 73), { carbMin: carbMinOf(T), v: 4 }); P.save(); }
 
 /* ---------- utilitaires ---------- */
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").replace(/æ/g, "ae").trim();
@@ -381,13 +384,14 @@ function render(){
         <label class="f">Kcal min<input name="kmin" inputmode="numeric" value="${D.calTargets.kcalMin}"></label>
         <label class="f">Kcal max<input name="kmax" inputmode="numeric" value="${D.calTargets.kcalMax}"></label>
         <label class="f">Protéines : réussi dès (g)<input name="pmin" inputmode="numeric" value="${D.calTargets.protMin}"></label>
-        <label class="f">Protéines : visée (g)<input name="pmax" inputmode="numeric" value="${D.calTargets.protMax || D.calTargets.protMin}"></label>
+        <label class="f">Protéines : maximum (g)<input name="pmax" inputmode="numeric" value="${D.calTargets.protMax || D.calTargets.protMin}"></label>
         <label class="f">Glucides : minimum (g)<input name="cmin" inputmode="numeric" value="${carbMinOf(D.calTargets)}"></label>
         <label class="f">Glucides : maximum (g)<input name="carb" inputmode="numeric" value="${D.calTargets.carb}"></label>
-        <label class="f">Lipides (g)<input name="fat" inputmode="numeric" value="${D.calTargets.fat}"></label>
+        <label class="f">Lipides : minimum (g)<input name="fmin" inputmode="numeric" value="${D.calTargets.fatMin}"></label>
+        <label class="f">Lipides : maximum (g)<input name="fat" inputmode="numeric" value="${D.calTargets.fat}"></label>
         <label class="f">Poids de référence (kg)<input name="kg" inputmode="decimal" value="${String(D.calTargets.kg || 73).replace(".", ",")}"></label>
         <button class="btn ghost" type="button" data-act="macro-calc" style="grid-column:1/-1">Recalculer depuis le poids</button>
-        <p class="muted cal-hint" style="grid-column:1/-1;margin:0">Protéines 1,6 à 2 g/kg, lipides ~1,1 g/kg, glucides : au moins 4 g/kg, au plus le reste du minimum kcal. Une journée compte comme réussie dès le minimum.</p>
+        <p class="muted cal-hint" style="grid-column:1/-1;margin:0">Repères par kilo : protéines 1,6 à 2,2 g, lipides 0,8 à 1,5 g, glucides au moins 4 g. Une journée compte comme réussie dès le minimum.</p>
         <button class="btn" type="submit">Enregistrer</button>
       </form>
       <div id="tdee" class="cd-tdee"></div>
@@ -402,8 +406,9 @@ function renderTotals(){
   const t = sum(D.meals[state.date] || []), T = D.calTargets, cmin = carbMinOf(T);
   const C = 2 * Math.PI * 52, pct = Math.min(1, t.kcal / T.kcalMin), left = T.kcalMin - t.kcal;
   const status = t.kcal === 0 ? "Rien noté pour l'instant." : left > 0 ? `Encore <b>${fmt(left)} kcal</b> pour ton minimum.` : t.kcal <= T.kcalMax ? "<b>Objectif atteint.</b>" : `<b>${fmt(t.kcal - T.kcalMax)} kcal</b> au-dessus de ${fmt(T.kcalMax)}.`;
-  const bar = (lab, v, goal, cls) => { const ok = v >= goal, w = goal ? Math.min(100, v / goal * 100) : 0;
-    return `<div class="cd-mac ${cls}"><span>${lab}</span><b class="${ok ? "ok" : ""}">${fmt(v)}<small> / ${fmt(goal)} g</small></b><i><em style="width:${w}%"${ok ? ' class="ok"' : ""}></em></i></div>`; };
+  /* une barre par macro : vert dans la fourchette, orange au-dessus du maximum */
+  const bar = (lab, v, min, max, cls) => { const over = v > max, ok = v >= min && !over, st = over ? ' class="over"' : ok ? ' class="ok"' : "";
+    return `<div class="cd-mac ${cls}"><span>${lab}</span><b${st}>${fmt(v)}<small> / ${min}–${max} g</small></b><i><em style="width:${max ? Math.min(100, v / max * 100) : 0}%"${st}></em><u style="left:${max ? min / max * 100 : 0}%"></u></i></div>`; };
   $("#tot").innerHTML = `
     <div class="cd-ring${t.kcal >= T.kcalMin ? " ok" : ""}" role="img" aria-label="${fmt(t.kcal)} kcal sur ${fmt(T.kcalMin)}">
       <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="pg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>
@@ -411,9 +416,9 @@ function renderTotals(){
     </div>
     <div class="cd-side">
       <p class="cd-left">${status}</p>
-      <div class="cd-mac p"><span>Protéines</span><b class="${t.p >= T.protMin ? "ok" : ""}">${fmt(t.p)}<small> / ${T.protMin}–${T.protMax || T.protMin} g</small></b><i><em style="width:${Math.min(100, t.p / (T.protMax || T.protMin) * 100)}%"${t.p >= T.protMin ? ' class="ok"' : ""}></em><u style="left:${T.protMin / (T.protMax || T.protMin) * 100}%"></u></i></div>
-      <div class="cd-mac c"><span>Glucides</span><b class="${t.c >= cmin ? "ok" : ""}">${fmt(t.c)}<small> / ${cmin}–${T.carb} g</small></b><i><em style="width:${T.carb ? Math.min(100, t.c / T.carb * 100) : 0}%"${t.c >= cmin ? ' class="ok"' : ""}></em><u style="left:${T.carb ? cmin / T.carb * 100 : 0}%"></u></i></div>
-      ${bar("Lipides", t.l, T.fat, "l")}
+      ${bar("Protéines", t.p, T.protMin, T.protMax || T.protMin, "p")}
+      ${bar("Glucides", t.c, cmin, T.carb, "c")}
+      ${bar("Lipides", t.l, T.fatMin || 0, T.fat, "l")}
     </div>`;
 }
 
@@ -1196,9 +1201,9 @@ function bindStatic(){
   $("#cal-day").onchange = e => { if(e.target.value){ state.date = e.target.value; render(); } };
   $("#goals").onsubmit = e => {
     e.preventDefault(); const c = e.target;
-    const kmin = num(c.kmin.value), kmax = num(c.kmax.value), pmin = num(c.pmin.value), pmax = num(c.pmax.value), cmin = num(c.cmin.value), carb = num(c.carb.value), fat = num(c.fat.value), kg = num(c.kg.value);
-    if(!(kmin && kmax && kmax >= kmin && pmin && pmax >= pmin && cmin != null && carb != null && carb >= cmin && fat != null)){ toast("Objectifs invalides"); return; }
-    D.calTargets = { kcalMin: kmin, kcalMax: kmax, protMin: pmin, protMax: pmax, carbMin: cmin, carb, fat, kg: kg || D.calTargets.kg, v: 3 }; P.save("Objectifs enregistrés"); refreshData();
+    const kmin = num(c.kmin.value), kmax = num(c.kmax.value), pmin = num(c.pmin.value), pmax = num(c.pmax.value), cmin = num(c.cmin.value), carb = num(c.carb.value), fmin = num(c.fmin.value), fat = num(c.fat.value), kg = num(c.kg.value);
+    if(!(kmin && kmax && kmax >= kmin && pmin && pmax >= pmin && cmin != null && carb != null && carb >= cmin && fmin != null && fat != null && fat >= fmin)){ toast("Objectifs invalides"); return; }
+    D.calTargets = { kcalMin: kmin, kcalMax: kmax, protMin: pmin, protMax: pmax, carbMin: cmin, carb, fatMin: fmin, fat, kg: kg || D.calTargets.kg, v: 4 }; P.save("Objectifs enregistrés"); refreshData();
   };
   const qp = $("[data-qphoto]", root);
   qp.onchange = e => { const file = e.target.files[0]; e.target.value = ""; if(!file) return; openAdd("photo", mealNow()); handlePhoto(file); };
@@ -1227,7 +1232,7 @@ function bindStatic(){
       Object.assign(T, { kcalMin: k, kcalMax: k + 200 }, { carb: macroFor(T.kg || 73, k).carb }); P.save(`Objectif : ${fmt(k)}–${fmt(k + 200)} kcal`); render(); return; }
     if(a === "macro-calc"){ const c = $("#goals"), kg = num(c.kg.value), kmin = num(c.kmin.value);
       if(!(kg > 30 && kmin > 0)){ toast("Poids ou kcal min invalide"); return; }
-      const m = macroFor(kg, kmin); c.pmin.value = m.protMin; c.pmax.value = m.protMax; c.cmin.value = m.carbMin; c.carb.value = m.carb; c.fat.value = m.fat; toast("Recalculé : vérifie puis Enregistrer"); }
+      const m = macroFor(kg, kmin); c.pmin.value = m.protMin; c.pmax.value = m.protMax; c.cmin.value = m.carbMin; c.carb.value = m.carb; c.fmin.value = m.fatMin; c.fat.value = m.fat; toast("Recalculé : vérifie puis Enregistrer"); }
     if(a === "del-food"){
       const fd = D.customFoods[+b.dataset.i];
       if(confirm(`Retirer « ${fd.n} » de tes aliments enregistrés ?`)){ D.customFoods.splice(+b.dataset.i, 1); P.save("Aliment retiré"); renderFoods(); }
