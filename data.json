@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-28T10:47:06.349Z",
+ "updatedAt": "2026-12-28T14:53:18.145Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -2979,6 +2979,28 @@
     "m": "pdj",
     "src": "hab",
     "det": "whey 30 · avoine 50 · amande 25 · banane 110 · beurre 20 · huile 10 · lait 350"
+   },
+   {
+    "id": "mmy7ed39canm2",
+    "n": "Lasagnes bolognaise",
+    "g": 250,
+    "k": 150,
+    "p": 8,
+    "c": 13,
+    "l": 7,
+    "m": "col",
+    "src": "chat"
+   },
+   {
+    "id": "mmy7ed39cltwf",
+    "n": "Pain suisse de boulangerie",
+    "g": 100,
+    "k": 400,
+    "p": 8,
+    "c": 50,
+    "l": 18,
+    "m": "col",
+    "src": "chat"
    }
   ]
  },
