@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-29T16:41:47.079Z",
+ "updatedAt": "2026-12-29T16:42:02.625Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3097,19 +3097,6 @@
     "code": "3270160829538",
     "sv": 90,
     "svn": "portion"
-   },
-   {
-    "id": "mmy8xog92kef0",
-    "n": "Shaker",
-    "g": 100,
-    "por": true,
-    "k": 954.4,
-    "p": 61.7,
-    "c": 73.5,
-    "l": 44.5,
-    "m": "pdj",
-    "src": "hab",
-    "det": "whey 30 · avoine 50 · amande 25 · banane 110 · beurre 20 · huile 10 · lait 350"
    }
   ]
  },
