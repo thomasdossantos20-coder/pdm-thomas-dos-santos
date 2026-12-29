@@ -413,7 +413,7 @@ function renderTotals(){
   /* une barre par macro : vert dans la fourchette, orange au-dessus du maximum */
   const I = idealsFor(T);
   const bar = (lab, v, min, max, ideal, cls) => { const over = v > max, ok = v >= min && !over, st = over ? ' class="over"' : ok ? ' class="ok"' : "";
-    return `<div class="cd-mac ${cls}"><span>${lab} <small class="cd-ideal">idéal ${ideal}</small></span><b${st}>${fmt(v)}<small> / ${min}–${max} g</small></b><i><em style="width:${max ? Math.min(100, v / max * 100) : 0}%"${st}></em><u style="left:${max ? min / max * 100 : 0}%"></u><u class="ideal" style="left:${max ? Math.min(99, ideal / max * 100) : 0}%"></u></i></div>`; };
+    return `<div class="cd-mac ${cls}"><span>${lab} <small class="cd-ideal">→ ${ideal}</small></span><b${st}>${fmt(v)}<small> / ${min}–${max} g</small></b><i><em style="width:${max ? Math.min(100, v / max * 100) : 0}%"${st}></em><u style="left:${max ? min / max * 100 : 0}%"></u><u class="ideal" style="left:${max ? Math.min(99, ideal / max * 100) : 0}%"></u></i></div>`; };
   $("#tot").innerHTML = `
     <div class="cd-ring${t.kcal >= T.kcalMin ? " ok" : ""}" role="img" aria-label="${fmt(t.kcal)} kcal sur ${fmt(T.kcalMin)}">
       <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="pg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>

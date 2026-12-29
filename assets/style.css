@@ -1157,3 +1157,4 @@ a.rank-pill::after{content:"›";margin-left:2px;opacity:.7}
 .cd-mac > span .cd-ideal,.cd-ideal{color:#ffd43b;font-weight:600;font-size:12px}
 .cd-ideal-k{margin:0 0 8px}
 .cd-mac u.ideal{background:#ffd43b;width:3px;opacity:1}
+.cd-mac > span{white-space:nowrap}
