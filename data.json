@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-29T08:01:25.161Z",
+ "updatedAt": "2026-12-29T10:00:54.550Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3056,6 +3056,17 @@
     "p": 6,
     "c": 60,
     "l": 24,
+    "m": "pdj",
+    "src": "chat"
+   },
+   {
+    "id": "mmy8jcx79wfcs",
+    "n": "Pain au chocolat de boulangerie",
+    "g": 70,
+    "k": 410,
+    "p": 8,
+    "c": 50,
+    "l": 20,
     "m": "pdj",
     "src": "chat"
    }
