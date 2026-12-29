@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-28T22:44:38.140Z",
+ "updatedAt": "2026-12-29T08:01:25.161Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3044,6 +3044,19 @@
     "c": 60,
     "l": 24,
     "m": "din",
+    "src": "chat"
+   }
+  ],
+  "2026-12-29": [
+   {
+    "id": "mmy8f399l3i1d",
+    "n": "Cookie chocolat maison",
+    "g": 60,
+    "k": 480,
+    "p": 6,
+    "c": 60,
+    "l": 24,
+    "m": "pdj",
     "src": "chat"
    }
   ]
