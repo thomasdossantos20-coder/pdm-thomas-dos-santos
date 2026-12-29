@@ -28,6 +28,10 @@ const carbFloor = kg => Math.round(kg * 4 / 5) * 5;
 const carbMinOf = T => Math.min(T.carbMin || carbFloor(T.kg || 73), T.carb);
 /* plafonds : protéines 2,2 g/kg, lipides 0,8 à 1,5 g/kg */
 const limitsFor = kg => ({ protMax: Math.round(kg * 2.2), fatMin: Math.round(kg * .8 / 5) * 5, fat: Math.round(kg * 1.5 / 5) * 5 });
+/* la valeur visée à l'intérieur de chaque fourchette (repère jaune) */
+const idealsFor = T => { const kg = T.kg || 73, r5 = v => Math.round(v / 5) * 5,
+    k = r5((T.kcalMin + T.kcalMax) / 2), p = r5(kg * 2), l = r5(kg * 1.4);
+  return { k, p, l, c: Math.min(T.carb, Math.max(carbMinOf(T), r5((k - p * 4 - l * 9) / 4))) }; };
 const macroFor = (kg, kcal) => { const p = Math.round(kg * 2), l = Math.round(kg * 1.1 / 5) * 5;
   return { protMin: Math.round(kg * 1.6), protMax: p, fat: l, carbMin: carbFloor(kg), carb: Math.max(0, Math.round((kcal - p * 4 - l * 9) / 4 / 5) * 5), ...limitsFor(kg) }; };
 /* habituels : recette (shaker) ou aliment régulier ; chaque ingrédient = valeurs pour 100 g/ml + dernière quantité utilisée */
@@ -407,8 +411,9 @@ function renderTotals(){
   const C = 2 * Math.PI * 52, pct = Math.min(1, t.kcal / T.kcalMin), left = T.kcalMin - t.kcal;
   const status = t.kcal === 0 ? "Rien noté pour l'instant." : left > 0 ? `Encore <b>${fmt(left)} kcal</b> pour ton minimum.` : t.kcal <= T.kcalMax ? "<b>Objectif atteint.</b>" : `<b>${fmt(t.kcal - T.kcalMax)} kcal</b> au-dessus de ${fmt(T.kcalMax)}.`;
   /* une barre par macro : vert dans la fourchette, orange au-dessus du maximum */
-  const bar = (lab, v, min, max, cls) => { const over = v > max, ok = v >= min && !over, st = over ? ' class="over"' : ok ? ' class="ok"' : "";
-    return `<div class="cd-mac ${cls}"><span>${lab}</span><b${st}>${fmt(v)}<small> / ${min}–${max} g</small></b><i><em style="width:${max ? Math.min(100, v / max * 100) : 0}%"${st}></em><u style="left:${max ? min / max * 100 : 0}%"></u></i></div>`; };
+  const I = idealsFor(T);
+  const bar = (lab, v, min, max, ideal, cls) => { const over = v > max, ok = v >= min && !over, st = over ? ' class="over"' : ok ? ' class="ok"' : "";
+    return `<div class="cd-mac ${cls}"><span>${lab} <small class="cd-ideal">idéal ${ideal}</small></span><b${st}>${fmt(v)}<small> / ${min}–${max} g</small></b><i><em style="width:${max ? Math.min(100, v / max * 100) : 0}%"${st}></em><u style="left:${max ? min / max * 100 : 0}%"></u><u class="ideal" style="left:${max ? Math.min(99, ideal / max * 100) : 0}%"></u></i></div>`; };
   $("#tot").innerHTML = `
     <div class="cd-ring${t.kcal >= T.kcalMin ? " ok" : ""}" role="img" aria-label="${fmt(t.kcal)} kcal sur ${fmt(T.kcalMin)}">
       <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="pg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>
@@ -416,9 +421,10 @@ function renderTotals(){
     </div>
     <div class="cd-side">
       <p class="cd-left">${status}</p>
-      ${bar("Protéines", t.p, T.protMin, T.protMax || T.protMin, "p")}
-      ${bar("Glucides", t.c, cmin, T.carb, "c")}
-      ${bar("Lipides", t.l, T.fatMin || 0, T.fat, "l")}
+      <p class="cd-ideal cd-ideal-k">Idéal : ${fmt(I.k)} kcal</p>
+      ${bar("Protéines", t.p, T.protMin, T.protMax || T.protMin, I.p, "p")}
+      ${bar("Glucides", t.c, cmin, T.carb, I.c, "c")}
+      ${bar("Lipides", t.l, T.fatMin || 0, T.fat, I.l, "l")}
     </div>`;
 }
 
