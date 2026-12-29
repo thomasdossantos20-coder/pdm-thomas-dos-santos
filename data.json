@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-29T16:42:02.625Z",
+ "updatedAt": "2026-12-29T19:45:25.939Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3097,6 +3097,28 @@
     "code": "3270160829538",
     "sv": 90,
     "svn": "portion"
+   },
+   {
+    "id": "mmy948mgipumr",
+    "n": "Saumon fume",
+    "g": 60,
+    "k": 116.7,
+    "p": 20,
+    "c": 0,
+    "l": 4.2,
+    "m": "din",
+    "src": "photo"
+   },
+   {
+    "id": "mmy948mgj14uf",
+    "n": "Pain",
+    "g": 20,
+    "k": 275,
+    "p": 9,
+    "c": 55,
+    "l": 1.5,
+    "m": "din",
+    "src": "photo"
    }
   ]
  },
