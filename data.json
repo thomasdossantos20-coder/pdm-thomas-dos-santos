@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-29T10:00:54.550Z",
+ "updatedAt": "2026-12-29T12:11:04.798Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3069,6 +3069,20 @@
     "l": 20,
     "m": "pdj",
     "src": "chat"
+   },
+   {
+    "id": "mmy8o0bmmfku8",
+    "n": "Poulet Tikka et riz basmati · Picard",
+    "g": 350,
+    "k": 146,
+    "p": 12,
+    "c": 15,
+    "l": 4,
+    "m": "dej",
+    "src": "off",
+    "code": "3270160218653",
+    "sv": 350,
+    "svn": "portion"
    }
   ]
  },
