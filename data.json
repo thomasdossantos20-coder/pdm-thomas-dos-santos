@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T18:12:09.556Z",
+ "updatedAt": "2026-12-30T18:12:20.746Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -471,6 +471,11 @@
          "v": 45,
          "gym": "Courbevoie",
          "date": "2026-11-16"
+        },
+        {
+         "v": 50,
+         "gym": "Courbevoie",
+         "date": "2026-12-30"
         }
        ],
        "note": "Faire 45 bien"
