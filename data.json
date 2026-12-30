@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T18:12:29.138Z",
+ "updatedAt": "2026-12-30T18:12:39.871Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -428,6 +428,11 @@
          "v": 18,
          "gym": null,
          "date": null
+        },
+        {
+         "v": 20,
+         "gym": "Courbevoie",
+         "date": "2026-12-30"
         }
        ],
        "note": "Refaire 18 bien contrôler"
