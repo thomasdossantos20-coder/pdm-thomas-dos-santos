@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T18:02:02.834Z",
+ "updatedAt": "2026-12-30T18:02:04.301Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -440,11 +440,6 @@
        "loads": [
         {
          "v": 10,
-         "gym": null,
-         "date": null
-        },
-        {
-         "v": 17.5,
          "gym": null,
          "date": null
         }
