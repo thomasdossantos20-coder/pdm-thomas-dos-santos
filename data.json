@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T15:07:40.702Z",
+ "updatedAt": "2026-12-30T15:50:10.170Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3194,6 +3194,20 @@
     "l": 5.8,
     "m": "dej",
     "src": "photo"
+   },
+   {
+    "id": "mmyab9xbstazk",
+    "n": "Barre céréales Protéines peanut& chocolat🍫 · Nature Valley",
+    "g": 40,
+    "k": 428.6,
+    "p": 25.6,
+    "c": 22.9,
+    "l": 30.1,
+    "m": "col",
+    "src": "off",
+    "code": "8410076901026",
+    "sv": 40,
+    "svn": "bar"
    }
   ]
  },
