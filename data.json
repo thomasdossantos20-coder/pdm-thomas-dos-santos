@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T12:02:48.315Z",
+ "updatedAt": "2026-12-30T14:19:37.481Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3171,10 +3171,31 @@
     "m": "pdj",
     "src": "hab",
     "det": "céréales 50 · lait 20"
+   },
+   {
+    "id": "mmya81hfsk4v7",
+    "n": "Croustillants Chocolat",
+    "g": 90,
+    "k": 431,
+    "p": 5.1,
+    "c": 40,
+    "l": 27,
+    "m": "dej",
+    "src": "off",
+    "code": "3567747050097"
    }
   ]
  },
  "customFoods": [
+  {
+   "n": "Croustillants Chocolat",
+   "k": 431,
+   "p": 5.1,
+   "c": 40,
+   "l": 27,
+   "code": "3567747050097",
+   "serving": 90
+  },
   {
    "n": "Moelleux au chocolat minute · Picard",
    "k": 467,
