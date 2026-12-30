@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T18:13:04.465Z",
+ "updatedAt": "2026-12-30T20:06:24.359Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3208,6 +3208,39 @@
     "code": "8410076901026",
     "sv": 40,
     "svn": "bar"
+   },
+   {
+    "id": "mmyakfg4mwc3l",
+    "n": "Gnocchis de pomme de terre",
+    "g": 200,
+    "k": 150,
+    "p": 3,
+    "c": 30,
+    "l": 1.4,
+    "m": "din",
+    "src": "photo"
+   },
+   {
+    "id": "mmyakfg4nldjt",
+    "n": "Chorizo",
+    "g": 40,
+    "k": 450,
+    "p": 23.3,
+    "c": 1.7,
+    "l": 40,
+    "m": "din",
+    "src": "photo"
+   },
+   {
+    "id": "mmyakfg4n8w5h",
+    "n": "Matières grasses de cuisson (huile/beurre)",
+    "g": 3,
+    "k": 900,
+    "p": 0,
+    "c": 0,
+    "l": 100,
+    "m": "din",
+    "src": "photo"
    }
   ]
  },
