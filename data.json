@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T12:02:39.092Z",
+ "updatedAt": "2026-12-30T12:02:48.315Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3146,19 +3146,6 @@
    }
   ],
   "2026-12-30": [
-   {
-    "id": "mmya34uzgfvbb",
-    "n": "Petit-déj Lion",
-    "g": 100,
-    "por": true,
-    "k": 361.8,
-    "p": 11.5,
-    "c": 61.2,
-    "l": 6.7,
-    "m": "pdj",
-    "src": "hab",
-    "det": "céréales 50 · lait 20 · pain 42,9 · miel 10"
-   },
    {
     "id": "mmya34vqans8a",
     "n": "Shaker",
