@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T20:06:24.359Z",
+ "updatedAt": "2026-12-30T21:46:14.488Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3241,6 +3241,39 @@
     "l": 100,
     "m": "din",
     "src": "photo"
+   },
+   {
+    "id": "mmyanzu54ouxe",
+    "n": "Petit-suisse",
+    "g": 180,
+    "k": 120,
+    "p": 8,
+    "c": 4,
+    "l": 8,
+    "m": "din",
+    "src": "chat"
+   },
+   {
+    "id": "mmyanzu54wtdq",
+    "n": "Sucre",
+    "g": 15,
+    "k": 400,
+    "p": 0,
+    "c": 100,
+    "l": 0,
+    "m": "din",
+    "src": "chat"
+   },
+   {
+    "id": "mmyanzu544ki0",
+    "n": "Granola maison (amande, noix, avoine, chocolat)",
+    "g": 20,
+    "k": 460,
+    "p": 10,
+    "c": 50,
+    "l": 24,
+    "m": "din",
+    "src": "chat"
    }
   ]
  },
