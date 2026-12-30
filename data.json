@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T12:02:17.890Z",
+ "updatedAt": "2026-12-30T12:02:39.092Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3171,6 +3171,19 @@
     "m": "pdj",
     "src": "hab",
     "det": "whey 30 · avoine 50 · amande 25 · banane 110 · beurre 20 · huile 10 · lait 350"
+   },
+   {
+    "id": "mmya35c38ub2g",
+    "n": "Petit-déj Lion",
+    "g": 100,
+    "por": true,
+    "k": 211.7,
+    "p": 8.2,
+    "c": 34.8,
+    "l": 3.8,
+    "m": "pdj",
+    "src": "hab",
+    "det": "céréales 50 · lait 20"
    }
   ]
  },
