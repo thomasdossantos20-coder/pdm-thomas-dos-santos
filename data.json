@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T18:02:04.301Z",
+ "updatedAt": "2026-12-30T18:02:10.831Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -442,6 +442,11 @@
          "v": 10,
          "gym": null,
          "date": null
+        },
+        {
+         "v": 7.5,
+         "gym": "Courbevoie",
+         "date": "2026-12-30"
         }
        ],
        "note": "Contrôler le 17,5, dégressif à 12,5"
