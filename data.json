@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-31T17:55:30.704Z",
+ "updatedAt": "2026-12-31T23:04:51.210Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3332,6 +3332,39 @@
     "m": "dej",
     "src": "off",
     "code": "3567747050097"
+   },
+   {
+    "id": "mmyc68s95cmmo",
+    "n": "Tenders de poulet (4 pièces)",
+    "g": 120,
+    "k": 280,
+    "p": 20,
+    "c": 15,
+    "l": 15,
+    "m": "dej",
+    "src": "chat"
+   },
+   {
+    "id": "mmyc68s96vd8w",
+    "n": "Frites fast-food",
+    "g": 150,
+    "k": 300,
+    "p": 3.5,
+    "c": 37,
+    "l": 15,
+    "m": "dej",
+    "src": "chat"
+   },
+   {
+    "id": "mmyc68s96az7n",
+    "n": "Sauce et matière grasse",
+    "g": 25,
+    "k": 325,
+    "p": 2.5,
+    "c": 5,
+    "l": 32.5,
+    "m": "dej",
+    "src": "chat"
    }
   ]
  },
