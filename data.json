@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-31T17:55:17.280Z",
+ "updatedAt": "2026-12-31T17:55:20.067Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -650,22 +650,12 @@
          "date": null
         },
         {
-         "v": 20,
-         "gym": "Courbevoie",
-         "date": null
-        },
-        {
          "v": 25,
          "gym": "Courbevoie",
          "date": null
         },
         {
          "v": 15,
-         "gym": "Paris",
-         "date": null
-        },
-        {
-         "v": 20,
          "gym": "Paris",
          "date": null
         }
