@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-31T12:51:16.466Z",
+ "updatedAt": "2026-12-31T13:01:50.920Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3335,6 +3335,18 @@
     "l": 32.5,
     "m": "dej",
     "src": "photo"
+   },
+   {
+    "id": "mmybkpbd4o8kw",
+    "n": "Croustillants Chocolat",
+    "g": 90,
+    "k": 431,
+    "p": 5.1,
+    "c": 40,
+    "l": 27,
+    "m": "dej",
+    "src": "off",
+    "code": "3567747050097"
    }
   ]
  },
