@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-31T12:19:37.151Z",
+ "updatedAt": "2026-12-31T12:29:30.070Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3302,6 +3302,39 @@
     "m": "pdj",
     "src": "hab",
     "det": "whey 30 · avoine 50 · amande 25 · banane 110 · beurre 20 · huile 10 · lait 350"
+   },
+   {
+    "id": "mmybjjpslrz6n",
+    "n": "Pain panini",
+    "g": 150,
+    "k": 269.2,
+    "p": 7.7,
+    "c": 50,
+    "l": 3.8,
+    "m": "dej",
+    "src": "photo"
+   },
+   {
+    "id": "mmybjjpslhszk",
+    "n": "Poulet paprika",
+    "g": 100,
+    "k": 157.1,
+    "p": 22.1,
+    "c": 0.7,
+    "l": 6.4,
+    "m": "dej",
+    "src": "photo"
+   },
+   {
+    "id": "mmybjjpsllxxm",
+    "n": "Sauce et matière grasse",
+    "g": 40,
+    "k": 325,
+    "p": 2.5,
+    "c": 5,
+    "l": 32.5,
+    "m": "dej",
+    "src": "photo"
    }
   ]
  },
