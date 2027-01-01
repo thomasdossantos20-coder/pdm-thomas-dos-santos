@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2027-01-01T19:42:39.409Z",
+ "updatedAt": "2027-01-01T19:47:03.701Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3437,6 +3437,19 @@
     "l": 27.5,
     "m": "din",
     "src": "chat"
+   },
+   {
+    "id": "mmydem9w2i6wp",
+    "n": "Shaker",
+    "g": 100,
+    "por": true,
+    "k": 954.4,
+    "p": 61.7,
+    "c": 73.5,
+    "l": 44.5,
+    "m": "pdj",
+    "src": "hab",
+    "det": "whey 30 · avoine 50 · amande 25 · banane 110 · beurre 20 · huile 10 · lait 350"
    }
   ]
  },
