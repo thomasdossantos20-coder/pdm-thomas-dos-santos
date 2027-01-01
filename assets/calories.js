@@ -371,15 +371,9 @@ function render(){
     <label class="cd-date"><b>${dayLabel()}</b><small>${long}</small><input type="date" id="cal-day" value="${state.date}" aria-label="Choisir le jour"></label>
     <button class="cd-arrow" type="button" data-act="day" data-d="1" aria-label="Jour suivant">›</button>
   </div>
-  <section class="panel cd-sum" id="tot" aria-label="Total du jour"></section>
-  <div id="hab" class="cd-hab"></div>
-  <div class="cd-quick" role="group" aria-label="Ajouter un aliment">
-    <button type="button" data-open="chat" data-talk>${ico("mic")}<span>Parler</span></button>
-    <label class="cd-qbtn">${ico("photo")}<span>Photo</span><input type="file" accept="image/*" capture="environment" data-qphoto hidden></label>
-    <button type="button" data-open="scan">${ico("scan")}<span>Code-barres</span></button>
-    <button type="button" data-open="search">${ico("search")}<span>Chercher</span></button>
-  </div>
-  <div id="day" class="cd-meals"></div>
+  <section class="panel kc" id="tot" aria-label="Total du jour"></section>
+  <div id="day" class="ml-list"></div>
+  <button type="button" class="ml-fab" data-fab><b>+</b> Ajouter</button>
   <section class="panel section" aria-labelledby="h-week"><h2 id="h-week">7 derniers jours</h2><div id="week"></div></section>
   <section class="panel section" aria-labelledby="h-set">
     <details>
@@ -402,29 +396,30 @@ function render(){
       <div id="foods"></div>
     </details>
   </section>`;
-  renderTotals(); renderHabits(); renderDay(); renderWeek(); renderFoods(); renderTdee();
+  renderTotals(); renderDay(); renderWeek(); renderFoods(); renderTdee();
   bindStatic();
 }
 
 function renderTotals(){
-  const t = sum(D.meals[state.date] || []), T = D.calTargets, cmin = carbMinOf(T);
-  const C = 2 * Math.PI * 52, pct = Math.min(1, t.kcal / T.kcalMin), left = T.kcalMin - t.kcal;
-  const status = t.kcal === 0 ? "Rien noté pour l'instant." : left > 0 ? `Encore <b>${fmt(left)} kcal</b> pour ton minimum.` : t.kcal <= T.kcalMax ? "<b>Objectif atteint.</b>" : `<b>${fmt(t.kcal - T.kcalMax)} kcal</b> au-dessus de ${fmt(T.kcalMax)}.`;
-  /* une barre par macro : vert dans la fourchette, orange au-dessus du maximum */
-  const I = idealsFor(T);
-  const bar = (lab, v, min, max, ideal, cls) => { const over = v > max, ok = v >= min && !over, st = over ? ' class="over"' : ok ? ' class="ok"' : "";
-    return `<div class="cd-mac ${cls}"><span>${lab} <small class="cd-ideal">→ ${ideal}</small></span><b${st}>${fmt(v)}<small> / ${min}–${max} g</small></b><i><em style="width:${max ? Math.min(100, v / max * 100) : 0}%"${st}></em><u style="left:${max ? min / max * 100 : 0}%"></u><u class="ideal" style="left:${max ? Math.min(99, ideal / max * 100) : 0}%"></u></i></div>`; };
+  const t = sum(D.meals[state.date] || []), T = D.calTargets, cmin = carbMinOf(T), I = idealsFor(T);
+  const left = T.kcalMin - t.kcal, over = t.kcal > T.kcalMax, done = !over && left <= 0;
+  /* une jauge : le trait blanc = minimum, le trait jaune = idéal ; vert dans la fourchette, orange au-dessus */
+  const gauge = (v, min, max, ideal) => { const top = max * 1.06 || 1, pos = x => Math.min(100, x / top * 100);
+    return `<i class="gg"><em class="${v > max ? "over" : v >= min ? "ok" : ""}" style="width:${pos(v)}%"></em><u style="left:${pos(min)}%"></u><u class="id" style="left:${pos(ideal)}%"></u></i>`; };
+  const tile = (lab, v, min, max, ideal, cls) => `<div class="mx ${cls}"><span>${lab}</span>
+      <b class="${v > max ? "over" : v >= min ? "ok" : ""}">${fmt(v)}<small> g</small></b>${gauge(v, min, max, ideal)}
+      <small class="mx-id">idéal ${ideal}</small><small class="mx-rg">${min} à ${max}</small></div>`;
   $("#tot").innerHTML = `
-    <div class="cd-ring${t.kcal >= T.kcalMin ? " ok" : ""}" role="img" aria-label="${fmt(t.kcal)} kcal sur ${fmt(T.kcalMin)}">
-      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="pg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>
-      <div><b>${fmt(t.kcal)}</b><small>/ ${fmt(T.kcalMin)} kcal</small></div>
+    <div class="kc-top">
+      <p class="kc-num${done ? " ok" : over ? " over" : ""}"><b>${fmt(t.kcal)}</b><span>kcal mangées</span></p>
+      <p class="kc-left${done ? " ok" : over ? " over" : ""}"><b>${over ? "+" + fmt(t.kcal - T.kcalMax) : done ? "✓" : fmt(left)}</b><span>${over ? "au-dessus" : done ? "objectif atteint" : "encore à manger"}</span></p>
     </div>
-    <div class="cd-side">
-      <p class="cd-left">${status}</p>
-      <p class="cd-ideal cd-ideal-k">Idéal : ${fmt(I.k)} kcal</p>
-      ${bar("Protéines", t.p, T.protMin, T.protMax || T.protMin, I.p, "p")}
-      ${bar("Glucides", t.c, cmin, T.carb, I.c, "c")}
-      ${bar("Lipides", t.l, T.fatMin || 0, T.fat, I.l, "l")}
+    ${gauge(t.kcal, T.kcalMin, T.kcalMax, I.k)}
+    <p class="kc-leg"><span>min ${fmt(T.kcalMin)}</span><span class="y">idéal ${fmt(I.k)}</span><span>max ${fmt(T.kcalMax)}</span></p>
+    <div class="mx-row">
+      ${tile("Protéines", t.p, T.protMin, T.protMax || T.protMin, I.p, "p")}
+      ${tile("Glucides", t.c, cmin, T.carb, I.c, "c")}
+      ${tile("Lipides", t.l, T.fatMin || 0, T.fat, I.l, "l")}
     </div>`;
 }
 
@@ -455,13 +450,13 @@ function sheetClose(el){
 }
 function openAdd(mode, meal){
   if(meal) state.meal = meal;
-  if(mode && mode !== state.mode){ state.mode = mode; try { localStorage.setItem("pdm-cal-mode", mode); } catch(e){} }
+  state.mode = mode || "home";
   if(adEl){ syncAddHead(); renderAdd(); return adEl; }
   state.session = { n: 0, kcal: 0 }; state.open = null;
   adEl = sheetOpen("add", `
     <header class="ad-head">
       <div class="ad-grab" aria-hidden="true"><i></i></div>
-      <div class="ad-top"><h2>Ajouter</h2><span class="ad-count" id="ad-count" aria-live="polite"></span><button class="ad-x" type="button" data-adclose aria-label="Fermer">×</button></div>
+      <div class="ad-top"><h2 id="ad-title">Ajouter</h2><span class="ad-count" id="ad-count" aria-live="polite"></span><button class="ad-x" type="button" data-adclose aria-label="Fermer">×</button></div>
       <div class="ad-meals" role="group" aria-label="Repas">${MEALS.map(([k, l]) => `<button type="button" data-am="${k}">${l}</button>`).join("")}</div>
       <div class="ad-tabs" role="tablist" aria-label="Façon d'ajouter">${MODES.map(([k, l]) => `<button type="button" role="tab" data-mode="${k}">${ico(k, 18)}<span>${l}</span></button>`).join("")}</div>
     </header>
@@ -471,6 +466,15 @@ function openAdd(mode, meal){
     if(e.target.closest("[data-adclose]")){ closeAdd(); return; }
     const am = e.target.closest("[data-am]"); if(am){ state.meal = am.dataset.am; syncAddHead(); if(state.mode === "chat") renderAdd(); else if(state.mode === "search" && $("#sugg")) $("#sugg").innerHTML = suggestions(); return; }
     const md = e.target.closest("[data-mode]"); if(md){ setMode(md.dataset.mode); return; }
+    const ha = e.target.closest("[data-habadd]");
+    if(ha){ const h = D.habits.find(x => x.id === ha.dataset.habadd); if(h) addItems([habItem(h, h.rec, state.meal)]); return; }
+    const hb = e.target.closest("[data-hab]"); if(hb){ openHabit(hb.dataset.hab, state.meal); return; }
+    const way = e.target.closest("[data-way]");
+    if(way){ setMode(way.dataset.way); const b = adEl && $(".ad-body", adEl);
+      if(way.hasAttribute("data-talk")){ const mic = $("#ch-form [data-mic]"); if(mic) mic.click(); else { const ta = $("#ch-form textarea"); ta && ta.focus(); } }
+      else if(way.dataset.way === "search"){ const i = $("#sr-q"); i && i.focus(); }
+      else if(way.dataset.way === "scan") startCamera();
+      return; }
   });
   syncAddHead(); renderAdd();
   return adEl;
@@ -478,6 +482,8 @@ function openAdd(mode, meal){
 function syncAddHead(){
   if(!adEl) return;
   $$("[data-am]", adEl).forEach(b => b.setAttribute("aria-pressed", b.dataset.am === state.meal));
+  $("#ad-title", adEl).textContent = "Ajouter " + ({ pdj: "au petit-déj", dej: "au déjeuner", col: "à la collation", din: "au dîner" })[state.meal];
+  $(".ad-tabs", adEl).hidden = state.mode === "home";
   $$("[data-mode]", adEl).forEach(b => b.setAttribute("aria-selected", b.dataset.mode === state.mode));
   const s = state.session, c = $("#ad-count", adEl);
   if(c) c.textContent = s && s.n ? `✓ ${s.n} ajouté${s.n > 1 ? "s" : ""} · ${fmt(s.kcal)} kcal` : "";
@@ -500,6 +506,18 @@ function renderAdd(){
   const keyNote = `<div class="alert" style="margin-bottom:12px">Pas de clé Gemini sur cet appareil. <a href="reglages.html" style="color:inherit">L'ajouter dans Réglages</a></div>`;
   let h = "";
   el.classList.toggle("is-chat", state.mode === "chat");
+  if(state.mode === "home"){
+    const H = D.habits || [], n = state.session ? state.session.n : 0;
+    h = `${H.length ? `<h3 class="hm-t">Mes habituels <small>+ = ajouté direct</small></h3><ul class="hb-list">${H.map(x => { const t = sum(x.rec); return `<li><button type="button" class="hb-open" data-hab="${esc(x.id)}"><b>${esc(x.n)}</b><small>${fmt(t.kcal)} kcal · ${fmt(t.p)} g de protéines · modifier</small></button><button type="button" class="hb-plus" data-habadd="${esc(x.id)}" aria-label="Ajouter ${esc(x.n)}">+</button></li>`; }).join("")}</ul>` : ""}
+      <h3 class="hm-t">Autre chose</h3>
+      <div class="hm-ways">
+        <button type="button" data-way="search">${ico("search", 26)}<b>Chercher</b><small>un aliment, un plat</small></button>
+        <button type="button" data-way="chat" data-talk>${ico("mic", 26)}<b>Parler</b><small>dis ce que tu manges</small></button>
+        <label>${ico("photo", 26)}<b>Photo</b><small>de ton assiette</small><input type="file" data-hphoto accept="image/*" capture="environment" hidden></label>
+        <button type="button" data-way="scan">${ico("scan", 26)}<b>Code-barres</b><small>un produit</small></button>
+      </div>
+      ${n ? `<button type="button" class="btn big green hm-done" data-adclose>Terminé, voir ma journée</button>` : ""}`;
+  }
   if(state.mode === "chat") h = chatHtml(noKey ? keyNote : "");
   if(state.mode === "photo"){
     h = `${noKey ? keyNote : ""}
@@ -952,16 +970,23 @@ function suggestions(){
 
 const qtyTxt = it => it.det ? it.det : it.por ? "1 portion" : portionTxt(it, it.g);
 const srcTag = it => ({ photo: " · photo", off: " · code-barres", chat: " · écrit", gemini: " · Gemini" })[it.src] || "";
+const MEAL_IC = {
+  pdj: '<path d="M4 17h16M7 17a5 5 0 0 1 10 0M12 7V4M5.5 10.5 3.8 9M18.500 10.5 20.2 9"/>',
+  dej: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.500 12H21M5.600 5.6l1.8 1.8M16.600 16.6l1.8 1.8M5.600 18.4l1.8-1.8M16.600 7.4l1.8-1.8"/>',
+  col: '<path d="M12 8c-5-3-8 1-7 5.500s4 7.5 7 5.500c3 2 6-1 7-5.500S17 5 12 8zM12 8c0-2 1-4 3-4.500"/>',
+  din: '<path d="M19 14.500A8 8 0 0 1 9.5 5a8 8 0 1 0 9.500 9.500z"/>' };
 function renderDay(){
   const day = D.meals[state.date] || [], y = D.meals[shiftDate(state.date, -1)] || [];
   $("#day").innerHTML = MEALS.map(([k, l]) => {
     const items = day.filter(it => (it.m || "dej") === k), t = sum(items);
     const prev = items.length ? [] : y.filter(it => (it.m || "dej") === k);
-    return `<section class="panel cd-meal" aria-label="${l}">
-      <header><div><h3>${l}</h3>${items.length ? `<span>${fmt(t.kcal)} kcal · P ${fmt(t.p)} · G ${fmt(t.c)} · L ${fmt(t.l)}</span>` : ""}</div>
-        <button type="button" class="cd-plus" data-add-meal="${k}" aria-label="Ajouter au ${esc(l.toLowerCase())}">+</button></header>
-      ${items.length ? `<ul class="cd-items">${items.map(it => `<li><button type="button" class="cd-row" data-it="${it.id}"><span>${esc(it.n)}<small>${esc(qtyTxt(it))}${srcTag(it)}</small></span><b>${fmt(forQty(it).kcal)}</b></button></li>`).join("")}</ul>`
-        : prev.length ? `<button type="button" class="cd-copy" data-copy="${k}"><span>Comme hier</span><small>${esc(prev.map(x => x.n.split(" · ")[0]).slice(0, 3).join(", "))}${prev.length > 3 ? "…" : ""} · ${fmt(sum(prev).kcal)} kcal</small></button>` : ""}
+    return `<section class="panel ml ml-${k}${items.length ? "" : " vide"}" aria-label="${l}">
+      <header><span class="ml-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${MEAL_IC[k]}</svg></span>
+        <div><h3>${l}</h3><small>${items.length ? `${fmt(t.p)} g de protéines` : "Rien pour l'instant"}</small></div>
+        ${items.length ? `<b class="ml-k">${fmt(t.kcal)}<small> kcal</small></b>` : ""}
+        <button type="button" class="ml-plus" data-add-meal="${k}" aria-label="Ajouter : ${esc(l.toLowerCase())}">+</button></header>
+      ${items.length ? `<ul>${items.map(it => `<li><button type="button" class="ml-row" data-it="${it.id}"><span>${esc(it.n)}<small>${esc(qtyTxt(it))}</small></span><b>${fmt(forQty(it).kcal)}</b><i aria-hidden="true">›</i></button></li>`).join("")}</ul>` : ""}
+      ${prev.length ? `<button type="button" class="ml-copy" data-copy="${k}">↻ Comme hier <small>${esc(prev.map(x => x.n.split(" · ")[0]).slice(0, 2).join(", "))} · ${fmt(sum(prev).kcal)} kcal</small></button>` : ""}
     </section>`;
   }).join("");
 }
@@ -1072,11 +1097,8 @@ function refreshData(){ renderTotals(); renderHabits(); renderDay(); renderWeek(
 
 /* ---------- habituels : le shaker et les aliments réguliers ---------- */
 const shortN = n => n.replace(/\(.*?\)/g, "").trim().split(/\s+/)[0].toLowerCase();
-function renderHabits(){
-  const el = $("#hab"); if(!el) return;
-  const H = D.habits || [];
-  el.innerHTML = H.length ? `<h2 class="hb-title">Je prends souvent</h2><ul class="hb-list">${H.map(h => `<li><button type="button" class="hb-open" data-hab="${esc(h.id)}"><b>${esc(h.n)}</b><small>${fmt(sum(h.rec).kcal)} kcal · P ${fmt(sum(h.rec).p)} g · modifier</small></button><button type="button" class="hb-plus" data-habadd="${esc(h.id)}" aria-label="Ajouter ${esc(h.n)}">+</button></li>`).join("")}</ul>` : "";
-}
+/* les habituels vivent dans la feuille d'ajout */
+function renderHabits(){ if(adEl && state.mode === "home") renderAdd(); }
 /* une ligne du jour à partir d'un habituel : recette regroupée, ou aliment seul */
 function habItem(h, sel, meal){
   if(h.rec.length === 1) return { ...item(sel[0], sel[0].g, "hab"), m: meal };
@@ -1088,10 +1110,10 @@ function habRow(h){
   return `<div class="sr-row"><button type="button" class="sr-main" data-habopen="${esc(h.id)}"><span>★ ${esc(h.n)}</span><small>${fmt(sum(h.rec).kcal)} kcal · habituel${h.rec.length > 1 ? ` · ${h.rec.length} ingrédients` : ""}</small></button>
     <button type="button" class="cal-plus add" data-habopen="${esc(h.id)}" aria-label="Ouvrir ${esc(h.n)}"><b>›</b></button></div>`;
 }
-function openHabit(id){
+function openHabit(id, forMeal){
   const h = (D.habits || []).find(x => x.id === id); if(!h) return;
   const st = h.rec.map(x => ({ ...x, on: true })), multi = h.rec.length > 1;
-  let meal = h.m || defaultMeal();
+  let meal = forMeal || h.m || defaultMeal();
   const un = x => x.u === "ml" ? "ml" : "g";
   const tot = () => sum(st.filter(x => x.on && (x.por || x.g > 0)));
   const row = (x, i) => `<li class="ph${x.on ? "" : " off"}"><label class="cal-chk"><input type="checkbox" data-hon="${i}" checked><span>${esc(x.n)}</span></label>${x.por ? `<span></span><span></span>` : `<input class="cal-g" data-hg="${i}" inputmode="decimal" value="${fq(x.g)}" aria-label="Quantité de ${esc(x.n)}"><span class="muted">${un(x)}</span>`}<b>${fmt(forQty(x, x.g).kcal)}</b></li>`;
@@ -1211,9 +1233,8 @@ function bindStatic(){
     if(!(kmin && kmax && kmax >= kmin && pmin && pmax >= pmin && cmin != null && carb != null && carb >= cmin && fmin != null && fat != null && fat >= fmin)){ toast("Objectifs invalides"); return; }
     D.calTargets = { kcalMin: kmin, kcalMax: kmax, protMin: pmin, protMax: pmax, carbMin: cmin, carb, fatMin: fmin, fat, kg: kg || D.calTargets.kg, v: 4 }; P.save("Objectifs enregistrés"); refreshData();
   };
-  const qp = $("[data-qphoto]", root);
-  qp.onchange = e => { const file = e.target.files[0]; e.target.value = ""; if(!file) return; openAdd("photo", mealNow()); handlePhoto(file); };
   root.onclick = e => {
+    if(e.target.closest("[data-fab]")){ openAdd(null, mealNow()); return; }
     const go = e.target.closest("[data-go]"); if(go){ state.date = go.dataset.go; render(); return; }
     const op = e.target.closest("[data-open]");
     if(op){ const m = op.dataset.open; openAdd(m, mealNow());
@@ -1418,6 +1439,10 @@ function bindAdd(){
       };
     });
   }
+
+  /* photo prise depuis l'accueil de la feuille */
+  const hp = $("[data-hphoto]", el);
+  if(hp) hp.onchange = () => { const file = hp.files[0]; if(!file) return; setMode("photo"); handlePhoto(file); };
 
   /* photo */
   $$("[data-photo]", el).forEach(inp => inp.onchange = e => { const file = e.target.files[0]; if(file) handlePhoto(file); });
