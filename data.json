@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2027-01-01T12:50:01.137Z",
+ "updatedAt": "2027-01-01T19:42:39.409Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3404,6 +3404,39 @@
     "sv": 60,
     "svn": "portion",
     "u": "ml"
+   },
+   {
+    "id": "mmydeglynj3d8",
+    "n": "Part de flan de boulangerie",
+    "g": 120,
+    "k": 240,
+    "p": 5,
+    "c": 30,
+    "l": 10.8,
+    "m": "din",
+    "src": "chat"
+   },
+   {
+    "id": "mmydeglypyugp",
+    "n": "Tarte à la pomme maison",
+    "g": 180,
+    "k": 230,
+    "p": 2.5,
+    "c": 30,
+    "l": 10.8,
+    "m": "din",
+    "src": "chat"
+   },
+   {
+    "id": "mmydeglypma3s",
+    "n": "Galette de boulangerie",
+    "g": 80,
+    "k": 450,
+    "p": 6.3,
+    "c": 43.8,
+    "l": 27.5,
+    "m": "din",
+    "src": "chat"
    }
   ]
  },
