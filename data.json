@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-31T23:04:51.210Z",
+ "updatedAt": "2027-01-01T12:50:01.137Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3365,6 +3365,45 @@
     "l": 32.5,
     "m": "dej",
     "src": "chat"
+   }
+  ],
+  "2027-01-01": [
+   {
+    "id": "mmyczpycxofxg",
+    "n": "Oeufs brouillés",
+    "g": 110,
+    "k": 145,
+    "p": 12.5,
+    "c": 0.7,
+    "l": 10.3,
+    "m": "pdj",
+    "src": "chat"
+   },
+   {
+    "id": "mmyczpycxbd37",
+    "n": "Pain de mie complet",
+    "g": 30,
+    "k": 250,
+    "p": 8.3,
+    "c": 43.3,
+    "l": 3.3,
+    "m": "pdj",
+    "src": "chat"
+   },
+   {
+    "id": "mmyczpycxdzz4",
+    "n": "LION protéines · Nestlé",
+    "g": 40,
+    "k": 405,
+    "p": 15,
+    "c": 67.6,
+    "l": 6.9,
+    "m": "pdj",
+    "src": "chat",
+    "code": "8445292269520",
+    "sv": 60,
+    "svn": "portion",
+    "u": "ml"
    }
   ]
  },
