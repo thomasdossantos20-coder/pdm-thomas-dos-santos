@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2027-01-01T20:09:58.559Z",
+ "updatedAt": "2027-01-02T12:11:44.110Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3459,6 +3459,21 @@
     "l": 45,
     "m": "din",
     "src": "chat"
+   }
+  ],
+  "2027-01-02": [
+   {
+    "id": "mmyedskmlqby5",
+    "n": "Petit-déj Lion",
+    "g": 100,
+    "por": true,
+    "k": 211.7,
+    "p": 8.2,
+    "c": 34.8,
+    "l": 3.8,
+    "m": "pdj",
+    "src": "hab",
+    "det": "céréales 50 · lait 20"
    }
   ]
  },
