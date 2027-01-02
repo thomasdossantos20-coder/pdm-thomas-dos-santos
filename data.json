@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2027-01-02T12:11:44.110Z",
+ "updatedAt": "2027-01-02T12:49:48.349Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3474,6 +3474,17 @@
     "m": "pdj",
     "src": "hab",
     "det": "céréales 50 · lait 20"
+   },
+   {
+    "id": "mmyef5j5p9wog",
+    "n": "Galettes libanaises au poulet curry",
+    "g": 300,
+    "k": 260,
+    "p": 11,
+    "c": 25,
+    "l": 13,
+    "m": "dej",
+    "src": "photo"
    }
   ]
  },
