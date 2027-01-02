@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2027-01-02T12:50:30.157Z",
+ "updatedAt": "2027-01-02T12:51:02.655Z",
  "profile": {
   "name": "Thomas",
   "heightCm": 184,
@@ -3474,6 +3474,28 @@
     "m": "pdj",
     "src": "hab",
     "det": "céréales 50 · lait 20"
+   },
+   {
+    "id": "mmyef74hrxkm9",
+    "n": "Galette libanaise (pain)",
+    "g": 150,
+    "k": 250,
+    "p": 8,
+    "c": 46.7,
+    "l": 2.7,
+    "m": "dej",
+    "src": "photo"
+   },
+   {
+    "id": "mmyef74hrjbmt",
+    "n": "Garniture (viande hachée et sauce crème)",
+    "g": 200,
+    "k": 210,
+    "p": 16,
+    "c": 3,
+    "l": 15,
+    "m": "dej",
+    "src": "photo"
    }
   ]
  },
